@@ -229,8 +229,8 @@ function enableTouchTimelineDrag(el,kind,value){
   document.addEventListener("pointermove",move,{passive:false});document.addEventListener("pointerup",up,{once:true});
  });
 }
-function addClip(a,at=timelineEnd()){let dur=10;if(a.type==="video"||a.type==="audio"){let el=document.createElement(a.type);el.src=a.url;el.onloadedmetadata=()=>{let clip=clips.find(x=>x.assetId===a.id&&!x.durationKnown);if(clip){clip.duration=Math.max(1,el.duration||10);clip.durationKnown=true;if(a.type==="audio"&&!clip.trimEnd)clip.trimEnd=clip.duration;renderTracks()}}}
- let clip={id:crypto.randomUUID(),assetId:a.id,name:a.name,type:a.type,start:Math.max(0,at),duration:dur,trimStart:0,trimEnd:dur,preset:null};clips.push(clip);selectedClip=clip.id;renderTracks();renderProps();return clip}
+function addClip(a,at=timelineEnd()){let dur=10;if(a.type==="video"||a.type==="audio"){let newClipId=null;let el=document.createElement(a.type);el.src=a.url;el.onloadedmetadata=()=>{let clip=clips.find(x=>x.assetId===a.id&&!x.durationKnown);if(clip){clip.duration=Math.max(1,el.duration||10);clip.durationKnown=true;if(a.type==="audio"&&!clip.trimEnd)clip.trimEnd=clip.duration;renderTracks()}}}
+ let clip={id:crypto.randomUUID(),assetId:a.id,name:a.name,type:a.type,start:Math.max(0,at),duration:dur,trimStart:0,trimEnd:dur,preset:null};newClipId=clip.id;clips.push(clip);selectedClip=clip.id;renderTracks();renderProps();return clip}
 function addEffectClip(name,obj,at=timelineEnd()){let clip={id:crypto.randomUUID(),name,type:"effect",start:Math.max(0,at),duration:5,trimStart:0,trimEnd:5,preset:name,settings:obj};clips.push(clip);selectedClip=clip.id;renderTracks();renderProps();say("Đã đặt "+name+" vào lớp hiệu ứng tại "+fmtAudio(at))}
 function laneFor(type){return type==="audio"?"AUDIO":type==="effect"?"FX":type==="image"||type==="background"?"OVERLAY":"VIDEO"}
 function renderTracks(){
