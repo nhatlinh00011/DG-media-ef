@@ -1,0 +1,28 @@
+{
+  "pack_format": "dg-musify-effect-loader-pack",
+  "version": 1,
+  "app": "DG Musify",
+  "description": "10 native presets and companion MP4 motion overlay pack",
+  "mp4_effects": [
+    "01_Neon_Laser_Beams.mp4",
+    "02_Purple_Energy_Rings.mp4",
+    "03_Golden_Particles.mp4",
+    "04_Snow_Particles.mp4",
+    "05_Purple_Smoke_Mist.mp4",
+    "06_Purple_Light_Leak.mp4",
+    "07_Neon_Spectrum_Bars.mp4",
+    "08_Cyan_Audio_Waveform.mp4"
+  ],
+  "native_presets": [
+    "01_neon_purple_glow.dgmfx.json",
+    "02_electric_blue.dgmfx.json",
+    "03_warm_gold_particles.dgmfx.json",
+    "04_dreamy_soft_focus.dgmfx.json",
+    "05_deep_cinematic.dgmfx.json",
+    "06_soft_pink_romance.dgmfx.json",
+    "07_high_energy_pulse.dgmfx.json",
+    "08_vintage_lofi.dgmfx.json",
+    "09_clean_white_bloom.dgmfx.json",
+    "10_laser_cyan.dgmfx.json"
+  ]
+}
