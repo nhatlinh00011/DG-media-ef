@@ -114,6 +114,22 @@ body{width:100%;max-width:100%;overflow-x:hidden}
  .app[data-mode="editor"] .side.left,.app[data-mode="editor"] .side.right{display:block;width:100%;max-height:none;overflow:visible}
 }
 
+
+/* Always keep live preview embedded and compact inside the editor */
+.mode-nav{display:none!important}
+.app[data-mode="editor"] .center{display:flex!important;order:0;align-items:center;padding:10px 14px;min-height:0}
+.app[data-mode="editor"] .layout{grid-template-columns:minmax(210px,250px) minmax(260px,1fr) minmax(240px,280px);min-height:0}
+.app[data-mode="editor"] .stage-heading{width:100%;max-width:560px;margin:0 auto 6px;font-size:10px}
+.app[data-mode="editor"] .preview{width:100%;max-width:560px;height:auto;aspect-ratio:16/9;min-height:0;max-height:260px;flex:none;margin:0 auto;border-radius:10px}
+@media(max-width:900px){.app[data-mode="editor"] .layout{grid-template-columns:minmax(180px,1fr) minmax(240px,1fr)}.app[data-mode="editor"] .center{order:0}.app[data-mode="editor"] .side.left{order:1}.app[data-mode="editor"] .side.right{display:block;order:2}}
+@media(max-width:600px){
+ .app[data-mode="editor"] .layout{display:flex;flex-direction:column;gap:0}
+ .app[data-mode="editor"] .center{display:flex!important;order:0;width:100%;padding:8px 12px 10px}
+ .app[data-mode="editor"] .stage-heading{max-width:360px}
+ .app[data-mode="editor"] .preview{width:100%;max-width:360px;aspect-ratio:16/9;height:auto;min-height:0;max-height:203px}
+ .app[data-mode="editor"] .side.left{order:1}
+ .app[data-mode="editor"] .side.right{order:2}
+}
 </style></head><body>
 <div class="app">
 <header class="top"><div class="logo">DG <span>MUSIFY</span></div><span class="pill">WEB STUDIO · BETA</span><button id="newProject">Dự án mới</button><button id="saveProject">Lưu project</button><button id="openProject">Mở project</button><input id="projectFile" type="file" accept=".json" class="hidden"><div class="status" id="status">Sẵn sàng · Xử lý trên trình duyệt</div><nav class="mode-nav"><button id="showStage" class="mode-btn active">▣ Màn hình hiển thị</button><button id="showEditor" class="mode-btn">♫ Chỉnh sửa</button></nav></header>
