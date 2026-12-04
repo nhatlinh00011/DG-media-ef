@@ -1,0 +1,37 @@
+{
+  "format": "dg-musify-effect-preset",
+  "version": 1,
+  "name": "10 - Laser Cyan",
+  "category": "Neon / Glow",
+  "description": "Tông cyan sáng cho laser, waveform và đường sáng công nghệ.",
+  "source_file": "DG Musify Native Preset",
+  "converter": "DG Musify Effect Studio",
+  "safe_mode": true,
+  "operations": [
+    {
+      "type": "glow",
+      "value": 0.9,
+      "source_hint": "glow"
+    },
+    {
+      "type": "contrast",
+      "value": 1.2,
+      "source_hint": "contrast"
+    },
+    {
+      "type": "saturation",
+      "value": 1.4,
+      "source_hint": "saturation"
+    },
+    {
+      "type": "tint",
+      "value": "#35e7ff",
+      "source_hint": "tint"
+    }
+  ],
+  "unsupported": [],
+  "notes": [
+    "Preset tạo riêng cho DG Musify.",
+    "Có thể chỉnh tiếp bằng các thuộc tính clip."
+  ]
+}
