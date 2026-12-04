@@ -139,7 +139,7 @@ body{width:100%;max-width:100%;overflow-x:hidden}
 
 /* Compact effect selector replaces the tall preset tile grid */
 .effect-picker{display:grid;gap:8px;margin:8px 0 10px}.effect-picker select{width:100%;min-width:0;padding:12px 13px;border-radius:10px;border:1px solid var(--line);background:#20283a;color:var(--text);font:inherit;font-size:14px}.effect-picker-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.effect-picker-actions button{min-width:0;padding:10px 6px;font-size:12px}.effect-picker-actions button.active{outline:2px solid var(--cyan);background:#30244b}
-</style></head><body>
+.effect-select{width:100%;min-width:0;padding:10px 12px;border-radius:9px;border:1px solid var(--line);background:#20283a;color:var(--text);font:inherit;font-size:13px}.field .effect-select{flex:1}</style></head><body>
 <div class="app">
 <header class="top"><div class="logo">DG <span>MUSIFY</span></div><span class="pill">WEB STUDIO · BETA</span><button id="newProject">Dự án mới</button><button id="saveProject">Lưu project</button><button id="openProject">Mở project</button><input id="projectFile" type="file" accept=".json" class="hidden"><div class="status" id="status">Sẵn sàng · Xử lý trên trình duyệt</div><nav class="mode-nav"><button id="showStage" class="mode-btn active">▣ Màn hình hiển thị</button><button id="showEditor" class="mode-btn">♫ Chỉnh sửa</button></nav></header>
 <div class="layout">
@@ -154,8 +154,14 @@ body{width:100%;max-width:100%;overflow-x:hidden}
 <label class="layer-option"><input type="checkbox" id="layerSpotlight"> 🔦 Đèn sân khấu</label>
 <label class="layer-option"><input type="checkbox" id="layerSnow"> ❄️ Tuyết rơi</label>
 <label class="layer-option"><input type="checkbox" id="layerShake"> 📳 Ảnh giật giật</label>
-<div class="section" style="margin-top:14px">CHÈN HÌNH ẢNH / LOGO</div>
-<label class="layer-upload">＋ Chọn ảnh hoặc logo<input id="overlayImage" type="file" accept="image/*" hidden></label>
+<div class="section" style="margin-top:14px">NỀN & OVERLAY</div>
+<label class="field">Chọn nền có sẵn
+<select id="backgroundSelect" class="effect-select">
+<option value="none">Không dùng nền bổ sung</option><option value="rays">✦ Ánh sáng nhiều tia</option><option value="led">▥ LED đèn bar</option><option value="stage">🔦 Sân khấu concert</option><option value="laser">⌁ Laser đa sắc</option><option value="galaxy">✧ Ngân hà / vũ trụ</option><option value="sunset">◉ Hoàng hôn gradient</option><option value="smoke">☁ Khói màu sân khấu</option><option value="grid">▦ Lưới neon 3D</option><option value="bokeh">✺ Hạt sáng Bokeh</option><option value="spot">◌ Quầng sáng trung tâm</option>
+</select></label>
+<label class="field">Ảnh nền từ album <select id="albumBackground" class="effect-select"><option value="">Không chọn ảnh album</option></select></label>
+<label class="layer-upload">＋ Import ảnh nền riêng<input id="backgroundImage" type="file" accept="image/*" hidden></label>
+<label class="field">Độ mờ nền <input id="backgroundOpacity" type="range" min="10" max="100" value="75"></label>
 <label class="field">Kích thước logo <input id="overlayScale" type="range" min="8" max="45" value="20"></label>
 <div class="section" style="margin-top:14px">CHÈN NỘI DUNG CHỮ</div>
 <input id="overlayText" class="overlay-text" type="text" maxlength="90" placeholder="Nhập tiêu đề / tên ca sĩ...">
@@ -204,7 +210,7 @@ async function syncPresetsFromGitHub(){
 }
 function say(s){$("status").textContent=s}
 function fmt(n){return new Date(n*1000).toISOString().substring(14,19)}
-function addAsset(file,kind){let url=URL.createObjectURL(file);let a={id:crypto.randomUUID(),name:file.name,type:kind||file.type.split("/")[0],mime:file.type,size:file.size,url,file};assets.push(a);renderAssets();say("Đã import: "+file.name);return a}
+function addAsset(file,kind){let url=URL.createObjectURL(file);let a={id:crypto.randomUUID(),name:file.name,type:kind||file.type.split("/")[0],mime:file.type,size:file.size,url,file};assets.push(a);renderAssets();if(typeof refreshAlbumBackground==="function")refreshAlbumBackground();say("Đã import: "+file.name);return a}
 function renderAssets(){$("mediaList").innerHTML="";assets.forEach(a=>{let d=document.createElement("div");d.className="media"+(selectedAsset===a.id?" active":"");d.innerHTML='<div class="thumb">'+(a.type==="video"?"▶":a.type==="audio"?"♫":a.type==="image"?"▧":"FX")+'</div><div style="min-width:0"><b>'+esc(a.name)+'</b><small>'+a.type.toUpperCase()+" · "+(a.size/1048576).toFixed(1)+" MB</small></div>";d.draggable=true;d.ondragstart=e=>{e.dataTransfer.setData("asset",a.id);e.dataTransfer.effectAllowed="copy"};enableTouchTimelineDrag(d,"asset",a.id);d.onclick=()=>{selectedAsset=a.id;renderAssets();previewAsset(a)};$("mediaList").append(d)})}
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 let trimRange={start:0,end:1,duration:0};
@@ -254,7 +260,7 @@ function renderTracks(){
 function renderProps(){let c=clips.find(x=>x.id===selectedClip);$("clipProps").innerHTML=c?'<b>'+esc(c.name)+'</b><div class="field">Start <input id="pStart" type="number" min="0" step=".1" value="'+c.start.toFixed(1)+'"></div><div class="field">Duration <input id="pDur" type="number" min=".1" step=".1" value="'+c.duration.toFixed(1)+'"></div><div class="field">Preset <span>'+esc(c.preset||"None")+'</span></div>':'Chọn clip trên timeline để xem thuộc tính.';if(c){$("pStart").onchange=e=>{c.start=Math.max(0,+e.target.value);renderTracks()};$("pDur").onchange=e=>{c.duration=Math.max(.1,+e.target.value);renderTracks()}}}
 const fxIcons=["✨","⚡","🌟","🌫️","🎬","💗","🔥","📼","☀️","💠","🌈","〰️"];
 let activeEffects=new Set();let visualFrame=0,audioCtx=null,analyser=null,sourceNode=null,visualRaf=0;
-let overlayBitmap=null;
+let overlayBitmap=null,backgroundBitmap=null;
 function renderPresets(){
  let select=$("effectSelect");if(!select)return;
  let previous=select.value;select.innerHTML="";
@@ -268,11 +274,27 @@ function updateFxLabel(){$("activeFxLabel").textContent=activeEffects.size?"Đan
 function apply(name,obj){let c=clips.find(x=>x.id===selectedClip);if(c){c.preset=name;c.settings=obj;renderTracks();renderProps()}activeEffects.add(name);renderPresets();say("Đã bật hiệu ứng "+name)}
 function stopVisualizer(){if(visualRaf)cancelAnimationFrame(visualRaf);visualRaf=0}
 function startVisualizer(audio,canvas){stopVisualizer();try{if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();analyser=audioCtx.createAnalyser();analyser.fftSize=256}if(audioCtx.state==="suspended")audioCtx.resume();if(!audio._dgSource){sourceNode=audioCtx.createMediaElementSource(audio);sourceNode.connect(analyser);analyser.connect(audioCtx.destination);audio._dgSource=true}}catch(e){analyser=null}const loop=()=>{drawVisualizer(audio,canvas);if(!audio.paused&&!audio.ended)visualRaf=requestAnimationFrame(loop)};loop()}
+function drawSelectedBackground(ctx,w,h,time,data){
+ const mode=$("backgroundSelect")?.value||"none",alpha=Number($("backgroundOpacity")?.value||75)/100;
+ if(backgroundBitmap){ctx.save();ctx.globalAlpha=alpha;let scale=Math.max(w/backgroundBitmap.width,h/backgroundBitmap.height),iw=backgroundBitmap.width*scale,ih=backgroundBitmap.height*scale;ctx.drawImage(backgroundBitmap,(w-iw)/2,(h-ih)/2,iw,ih);ctx.restore();return}
+ if(mode==="none")return;ctx.save();ctx.globalAlpha=alpha;let g;
+ if(mode==="rays"){g=ctx.createRadialGradient(w/2,h*.48,4,w/2,h*.48,h*.8);g.addColorStop(0,"#603080");g.addColorStop(1,"#050713");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.translate(w/2,h*.48);for(let i=0;i<56;i++){let a=i*Math.PI*2/56+time*.025,v=(data[i%data.length]||0)/255,r=h*(.5+v*.4);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.strokeStyle=i%4?"rgba(190,110,255,.2)":"rgba(255,225,255,.7)";ctx.lineWidth=i%4?3:7;ctx.shadowColor="#d879ff";ctx.shadowBlur=24;ctx.stroke()}}
+ else if(mode==="led"){ctx.fillStyle="#05040d";ctx.fillRect(0,0,w,h);for(let x=0;x<w;x+=Math.max(8,w/70)){let v=(data[Math.floor(x/w*data.length)]||40)/255,b=h*(.18+v*.72),gr=ctx.createLinearGradient(0,h-b,0,h);gr.addColorStop(0,"#ff4fd8");gr.addColorStop(.5,"#6c4dff");gr.addColorStop(1,"#19d9ff");ctx.fillStyle=gr;ctx.shadowColor="#a64dff";ctx.shadowBlur=14;ctx.fillRect(x,h-b,Math.max(3,w/100),b)}}
+ else if(mode==="stage"){ctx.fillStyle="#080714";ctx.fillRect(0,0,w,h);for(let i=0;i<5;i++){let x=w*(.12+i*.19),a=Math.sin(time*.8+i)*.2;ctx.save();ctx.translate(x,0);ctx.rotate(a);let gr=ctx.createLinearGradient(0,0,0,h);gr.addColorStop(0,"rgba(255,255,255,.45)");gr.addColorStop(1,"rgba(145,80,255,0)");ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(5,0);ctx.lineTo(w*.22,h);ctx.lineTo(-w*.22,h);ctx.fill();ctx.restore()}}
+ else if(mode==="laser"){ctx.fillStyle="#050611";ctx.fillRect(0,0,w,h);for(let i=0;i<22;i++){let y=(i/22*h+time*55)%h;ctx.strokeStyle=["#ff32c8","#38eaff","#9d67ff"][i%3];ctx.globalAlpha=.6;ctx.lineWidth=2;ctx.shadowBlur=18;ctx.shadowColor=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y-h*.35);ctx.stroke()}}
+ else if(mode==="galaxy"){g=ctx.createRadialGradient(w*.5,h*.5,4,w*.5,h*.5,w*.7);g.addColorStop(0,"#55307f");g.addColorStop(.45,"#17113d");g.addColorStop(1,"#02030a");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);for(let i=0;i<100;i++){ctx.fillStyle="#fff";ctx.globalAlpha=.25+(i%5)*.13;ctx.fillRect((i*83+Math.sin(time+i)*17)%w,(i*47+Math.cos(time*.3+i)*23)%h,2,2)}}
+ else if(mode==="sunset"){g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,"#170f3d");g.addColorStop(.5,"#b34a91");g.addColorStop(1,"#ff9c58");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.fillStyle="rgba(255,220,170,.5)";ctx.beginPath();ctx.arc(w*.5,h*.52,Math.min(w,h)*.2,0,Math.PI*2);ctx.fill()}
+ else if(mode==="smoke"){ctx.fillStyle="#080713";ctx.fillRect(0,0,w,h);for(let i=0;i<18;i++){let x=(i*137+Math.sin(time*.4+i)*60)%w,y=(i*79+Math.cos(time*.35+i)*35)%h,r=35+(i%4)*24;g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,i%2?"rgba(170,75,255,.28)":"rgba(40,210,255,.25)");g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}}
+ else if(mode==="grid"){ctx.fillStyle="#050713";ctx.fillRect(0,0,w,h);ctx.strokeStyle="rgba(40,220,255,.38)";for(let y=h*.55;y<h;y+=18){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}for(let x=-w;x<w*2;x+=35){ctx.beginPath();ctx.moveTo(w/2+(x-w/2)*.08,h*.5);ctx.lineTo(x,h);ctx.stroke()}}
+ else if(mode==="bokeh"){ctx.fillStyle="#080713";ctx.fillRect(0,0,w,h);for(let i=0;i<38;i++){let x=(i*97+Math.sin(time*.5+i)*40)%w,y=(i*59+Math.cos(time*.4+i)*30)%h,r=3+(i%7)*3;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=i%2?"rgba(219,128,255,.5)":"rgba(85,220,255,.45)";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=15;ctx.fill()}}
+ else if(mode==="spot"){g=ctx.createRadialGradient(w/2,h/2,4,w/2,h/2,Math.max(w,h)*.7);g.addColorStop(0,"#6d3caa");g.addColorStop(.35,"#21153f");g.addColorStop(1,"#03040b");ctx.fillStyle=g;ctx.fillRect(0,0,w,h)}
+ ctx.restore();
+}
 function drawVisualizer(audio,canvas){
  if(!canvas||!canvas.isConnected)return;
  let w=canvas.clientWidth||canvas.parentElement.clientWidth,h=canvas.clientHeight||canvas.parentElement.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
  if(canvas.width!==Math.floor(w*dpr)||canvas.height!==Math.floor(h*dpr)){canvas.width=Math.floor(w*dpr);canvas.height=Math.floor(h*dpr)}
- let ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ let ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);let bgData=new Uint8Array(analyser?analyser.frequencyBinCount:128);if(analyser)analyser.getByteFrequencyData(bgData);drawSelectedBackground(ctx,w,h,audio.currentTime,bgData);
  let data=new Uint8Array(analyser?analyser.frequencyBinCount:128);
  if(analyser)analyser.getByteFrequencyData(data);else for(let i=0;i<data.length;i++)data[i]=Math.max(0,Math.min(255,80+70*Math.sin(audio.currentTime*5+i*.35)));
  let auto=$("autoCycle")?.checked,chosen=auto?presets[Math.floor(audio.currentTime/7)%presets.length]:presets.find(([n])=>activeEffects.has(n));
@@ -343,7 +365,12 @@ $("toggleEffect").onclick=()=>{let name=$("effectSelect").value;if(!name)return;
 $("addEffectTrack").onclick=()=>{let name=$("effectSelect").value,p=presets.find(x=>x[0]===name);if(p){addEffectClip(p[0],p[1],playhead)}};
 $("syncPresets").onclick=syncPresetsFromGitHub;
 $("overlayImage").onchange=e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file),img=new Image();img.onload=()=>{overlayBitmap=img;say("Đã thêm ảnh / logo lên visualizer")};img.src=url};
-["layerLightning","layerSpotlight","layerSnow","layerShake","autoCycle","overlayScale","overlayText","overlayTextSize"].forEach(id=>{let el=$(id);if(el)el.addEventListener("input",()=>{if(activeVideo&&activeVideo.tagName==="AUDIO"&&!activeVideo.paused){let cv=$("musicVisualizer");if(cv)drawVisualizer(activeVideo,cv)}})});
+$("backgroundImage").onchange=e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file),img=new Image();img.onload=()=>{backgroundBitmap=img;$("albumBackground").value="";say("Đã thêm ảnh nền riêng")};img.src=url};
+$("albumBackground").onchange=e=>{let a=assets.find(x=>x.id===e.target.value&&x.type==="image");if(!a){backgroundBitmap=null;return}let img=new Image();img.onload=()=>{backgroundBitmap=img;say("Đã chọn ảnh từ album làm nền")};img.src=a.url};
+$("backgroundSelect").onchange=()=>{backgroundBitmap=null;$("albumBackground").value=""};
+function refreshAlbumBackground(){let s=$("albumBackground"),v=s.value;s.innerHTML='<option value="">Không chọn ảnh album</option>';assets.filter(a=>a.type==="image").forEach(a=>{let o=document.createElement("option");o.value=a.id;o.textContent=a.name;s.append(o)});if(assets.some(a=>a.id===v))s.value=v}
+
+["layerLightning","layerSpotlight","layerSnow","layerShake","autoCycle","overlayScale","overlayText","overlayTextSize","backgroundOpacity"].forEach(id=>{let el=$(id);if(el)el.addEventListener("input",()=>{if(activeVideo&&activeVideo.tagName==="AUDIO"&&!activeVideo.paused){let cv=$("musicVisualizer");if(cv)drawVisualizer(activeVideo,cv)}})});
 
 $("applyPreset").onclick=()=>{let name=presets[0][0];apply(name,presets[0][1])};$("play").onclick=()=>{if(activeVideo){activeVideo.play().then(()=>{playing=true;say("Đang phát nội dung trong màn hình hiển thị")}).catch(()=>say("Không thể phát tệp này"))}else say("Chọn nhạc hoặc video trong Media Library trước")};$("stop").onclick=()=>{if(activeVideo){activeVideo.pause();activeVideo.currentTime=0}playing=false;stopVisualizer();$("timecode").textContent="00:00.00";say("Đã dừng phát")};
 $("deleteClip").onclick=()=>{clips=clips.filter(x=>x.id!==selectedClip);selectedClip=null;renderTracks();renderProps()};$("split").onclick=()=>{let c=clips.find(x=>x.id===selectedClip);if(!c)return;let mid=playhead-c.start;if(mid<.1||mid>c.duration-.1){say("Đưa playhead vào bên trong clip cần tách");return}let second={...c,id:crypto.randomUUID(),start:playhead,duration:c.duration-mid,trimStart:(c.trimStart||0)+mid,trimEnd:c.trimEnd};c.duration=mid;c.trimEnd=(c.trimStart||0)+mid;clips.push(second);selectedClip=second.id;renderTracks();renderProps();say("Đã tách clip tại "+fmtAudio(playhead))};
