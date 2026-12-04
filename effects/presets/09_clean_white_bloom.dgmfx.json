@@ -1,0 +1,37 @@
+{
+  "format": "dg-musify-effect-preset",
+  "version": 1,
+  "name": "09 - Clean White Bloom",
+  "category": "Light",
+  "description": "Ánh sáng trắng dịu, phù hợp nhạc không lời và video thư giãn.",
+  "source_file": "DG Musify Native Preset",
+  "converter": "DG Musify Effect Studio",
+  "safe_mode": true,
+  "operations": [
+    {
+      "type": "glow",
+      "value": 0.5,
+      "source_hint": "glow"
+    },
+    {
+      "type": "brightness",
+      "value": 12,
+      "source_hint": "brightness"
+    },
+    {
+      "type": "contrast",
+      "value": 0.96,
+      "source_hint": "contrast"
+    },
+    {
+      "type": "saturation",
+      "value": 0.82,
+      "source_hint": "saturation"
+    }
+  ],
+  "unsupported": [],
+  "notes": [
+    "Preset tạo riêng cho DG Musify.",
+    "Có thể chỉnh tiếp bằng các thuộc tính clip."
+  ]
+}
