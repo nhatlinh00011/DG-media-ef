@@ -1,0 +1,37 @@
+{
+  "format": "dg-musify-effect-preset",
+  "version": 1,
+  "name": "04 - Dreamy Soft Focus",
+  "category": "Atmosphere",
+  "description": "Làm mềm hình, tạo cảm giác mơ màng cho nền ảnh và video.",
+  "source_file": "DG Musify Native Preset",
+  "converter": "DG Musify Effect Studio",
+  "safe_mode": true,
+  "operations": [
+    {
+      "type": "blur",
+      "value": 3,
+      "source_hint": "blur"
+    },
+    {
+      "type": "brightness",
+      "value": 7,
+      "source_hint": "brightness"
+    },
+    {
+      "type": "contrast",
+      "value": 0.92,
+      "source_hint": "contrast"
+    },
+    {
+      "type": "saturation",
+      "value": 0.88,
+      "source_hint": "saturation"
+    }
+  ],
+  "unsupported": [],
+  "notes": [
+    "Preset tạo riêng cho DG Musify.",
+    "Có thể chỉnh tiếp bằng các thuộc tính clip."
+  ]
+}
