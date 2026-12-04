@@ -305,6 +305,21 @@ function drawVisualizer(audio,canvas){
    for(let i=0;i<90;i++){let a=i*2.4,z=(i*31+audio.currentTime*75)%radius,x=cx+Math.cos(a)*z*.65,y=cy+Math.sin(a)*z*.65;ctx.fillStyle=i%2?"#fb923c":"#fde68a";ctx.globalAlpha=.2+level(i)*.7;ctx.beginPath();ctx.arc(x,y,1+level(i)*5,0,Math.PI*2);ctx.fill()}
   }
   ctx.beginPath();ctx.arc(cx,cy,Math.min(w,h)*(.07+.025*beat),0,Math.PI*2);ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.shadowColor=tint;ctx.shadowBlur=28;ctx.stroke();
+ }else if(mode==="circular"){
+  // Glowing magical sigil inspired by the reference image
+  let R=Math.min(w,h)*.245,beat=.88+.12*Math.sin(audio.currentTime*3.4),spin=audio.currentTime*.12;
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(spin);
+  let aura=ctx.createRadialGradient(0,0,2,0,0,R*1.8);aura.addColorStop(0,"rgba(245,190,255,.42)");aura.addColorStop(.35,"rgba(177,65,255,.22)");aura.addColorStop(1,"rgba(90,20,160,0)");
+  ctx.fillStyle=aura;ctx.beginPath();ctx.arc(0,0,R*1.8,0,Math.PI*2);ctx.fill();
+  for(let i=0;i<144;i++){let a=i/144*Math.PI*2,v=level(i),inner=R*(1.05+v*.08),outer=R*(1.28+v*.7);ctx.beginPath();ctx.moveTo(Math.cos(a)*inner,Math.sin(a)*inner);ctx.lineTo(Math.cos(a)*outer,Math.sin(a)*outer);ctx.strokeStyle=i%6===0?"#fff0ff":"#c75aff";ctx.globalAlpha=.25+v*.7;ctx.lineWidth=i%6===0?2:1;ctx.shadowColor="#d65cff";ctx.shadowBlur=14;ctx.stroke()}
+  for(let ring=0;ring<5;ring++){let rr=R*(.42+ring*.16);ctx.beginPath();ctx.arc(0,0,rr,ring%2?Math.PI*.08:0,Math.PI*2-(ring%2?Math.PI*.08:0));ctx.strokeStyle=ring%2?"#f6c7ff":"#b94dff";ctx.globalAlpha=.5;ctx.lineWidth=ring===2?2.2:1.2;ctx.shadowColor="#d65cff";ctx.shadowBlur=12;ctx.stroke()}
+  for(let i=0;i<8;i++){let a=i*Math.PI/4;ctx.save();ctx.rotate(a);ctx.beginPath();ctx.ellipse(0,-R*.92,R*.13,R*.34,0,0,Math.PI*2);ctx.strokeStyle="#f3baff";ctx.globalAlpha=.72;ctx.lineWidth=1.6;ctx.shadowBlur=16;ctx.stroke();ctx.restore()}
+  for(let layer=0;layer<3;layer++){ctx.save();ctx.rotate(layer*Math.PI/12);for(let i=0;i<12;i++){let a=i*Math.PI/6;ctx.save();ctx.rotate(a);let amp=level(i*7+layer*11);ctx.beginPath();ctx.ellipse(0,-R*(.43+layer*.13),R*(.12+amp*.035),R*(.27+amp*.08),0,0,Math.PI*2);ctx.strokeStyle=layer===1?"#fff0ff":"#dc78ff";ctx.globalAlpha=.48+amp*.42;ctx.lineWidth=1.5;ctx.shadowColor="#d65cff";ctx.shadowBlur=15;ctx.stroke();ctx.restore()}ctx.restore()}
+  for(let i=0;i<16;i++){let a=i*Math.PI/8,rr=R*.78;ctx.save();ctx.rotate(a);ctx.translate(0,-rr);ctx.fillStyle="#fff0ff";ctx.shadowColor="#d65cff";ctx.shadowBlur=12;ctx.beginPath();ctx.arc(0,0,2.2+level(i*5)*2,0,Math.PI*2);ctx.fill();ctx.restore()}
+  ctx.rotate(-spin*1.8);ctx.beginPath();ctx.arc(0,0,R*.24*beat,0,Math.PI*2);ctx.strokeStyle="#fff";ctx.lineWidth=2.6;ctx.shadowColor="#ef9cff";ctx.shadowBlur=26;ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,R*.17*beat,0,Math.PI*2);ctx.strokeStyle="#eab8ff";ctx.lineWidth=1.4;ctx.stroke();
+  ctx.beginPath();for(let i=0;i<12;i++){let a=-Math.PI/2+i*Math.PI/6,rr=i%2===0?R*.15:R*.055;if(i===0)ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr);else ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}ctx.closePath();ctx.fillStyle="#fff4ff";ctx.shadowColor="#e879ff";ctx.shadowBlur=30;ctx.fill();
+  ctx.restore();
  }else{
   let count=128,base=Math.min(w,h)*.19;
   for(let i=0;i<count;i++){let a=i/count*Math.PI*2,amp=level(i),r2=base+Math.max(2,amp*Math.min(w,h)*.3);ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*base,cy+Math.sin(a)*base);ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);ctx.strokeStyle=i%4===0?"#f2d6ff":tint;ctx.globalAlpha=.35+amp*.65;ctx.lineWidth=i%4===0?2:1;ctx.shadowColor=tint;ctx.shadowBlur=10;ctx.stroke()}
