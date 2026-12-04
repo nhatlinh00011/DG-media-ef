@@ -4,6 +4,49 @@
 :root{--bg:#0b0d13;--panel:#141824;--panel2:#1b2230;--line:#2a3345;--txt:#edf2fb;--muted:#8995aa;--purple:#8b5cf6;--cyan:#22d3ee;--green:#34d399}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px Inter,system-ui,Segoe UI,sans-serif}button,input{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#222b3c;color:var(--txt);border-radius:9px;padding:9px 12px}button:hover{border-color:var(--purple)}button.primary{background:linear-gradient(120deg,#7545dc,#386de0);border:0}button:disabled{opacity:.4;cursor:not-allowed}.app{min-height:100vh;display:grid;grid-template-rows:58px 1fr 230px}.top{display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:#10141e}.logo{font-size:18px;font-weight:800;letter-spacing:.4px}.logo span{color:#a78bfa}.status{color:var(--muted);font-size:12px;margin-left:auto}.layout{display:grid;grid-template-columns:260px minmax(360px,1fr) 280px;min-height:480px}.side{background:var(--panel);padding:14px;border-right:1px solid var(--line);overflow:auto}.right{border-left:1px solid var(--line);border-right:0}.section{font-size:11px;color:#aab5c8;font-weight:800;letter-spacing:1px;margin:3px 0 12px}.toolbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.media{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid transparent;border-radius:9px;margin:5px 0;background:#1a2130}.media.active{border-color:var(--purple);background:#28213d}.thumb{width:52px;height:38px;background:#2a3448;border-radius:5px;display:grid;place-items:center;color:#9aa8bf;font-size:11px;overflow:hidden}.thumb video{width:100%;height:100%;object-fit:cover}.media small{display:block;color:var(--muted);font-size:11px;margin-top:3px;overflow-wrap:anywhere}.center{display:flex;flex-direction:column;padding:16px;min-width:0}.preview{background:#05070b;border:1px solid var(--line);border-radius:13px;flex:1;min-height:300px;display:grid;place-items:center;position:relative;overflow:hidden}.preview video,.preview img{max-width:100%;max-height:100%;object-fit:contain}.placeholder{text-align:center;color:var(--muted)}.previewbar{display:flex;justify-content:space-between;align-items:center;margin:12px 0}.timeline{background:#10141e;border-top:1px solid var(--line);padding:10px 14px;overflow:auto}.tlhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ruler{height:22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;color:var(--muted);font-size:10px;padding:3px 4px}.track{display:flex;align-items:center;min-height:48px;border-bottom:1px solid #202838;gap:4px}.trackname{width:76px;flex:none;color:#aab5c8;font-size:11px}.lane{height:38px;position:relative;flex:1;min-width:500px;background:repeating-linear-gradient(90deg,#161e2b 0,#161e2b 79px,#202a3a 80px);border-radius:5px}.clip{position:absolute;top:4px;height:30px;min-width:35px;border-radius:6px;background:linear-gradient(100deg,#5141a5,#266b91);border:1px solid #8b7bdb;overflow:hidden;padding:7px;font-size:10px;white-space:nowrap;cursor:pointer}.clip.fx{background:linear-gradient(100deg,#7c3aed,#be4b9b)}.clip.selected{outline:2px solid #fff}.muted{color:var(--muted)}.preset{padding:10px;border:1px solid var(--line);border-radius:9px;margin:6px 0;background:#1a2130;cursor:pointer}.preset:hover{border-color:var(--cyan)}.drop{border:1px dashed #53617a;border-radius:10px;padding:15px;text-align:center;color:var(--muted);margin:10px 0}.hidden{display:none!important}.field{display:flex;justify-content:space-between;gap:8px;margin:10px 0;color:#b9c4d5}.field input{width:110px;background:#0c111a;color:white;border:1px solid var(--line);border-radius:6px;padding:5px}.note{font-size:11px;color:var(--muted);line-height:1.5}.pill{border-radius:20px;padding:4px 8px;background:#263047;color:#b8c6df;font-size:10px}
 @media(max-width:900px){.layout{grid-template-columns:220px 1fr}.right{display:none}.app{grid-template-rows:58px 1fr 220px}}@media(max-width:620px){.layout{grid-template-columns:1fr}.side.left{display:none}.center{padding:9px}.top{padding:0 10px}.status{display:none}.app{grid-template-rows:54px 1fr 210px}}
+
+/* Mobile layout tuned for iPhone 12 Pro Max (428 CSS px wide) */
+html{width:100%;min-width:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{width:100%;max-width:100%;overflow-x:hidden}
+@media (max-width:600px){
+  .app{display:flex;flex-direction:column;min-height:100svh;width:100%;overflow-x:hidden}
+  .top{min-height:54px;height:auto;flex-wrap:wrap;gap:7px;padding:9px 12px}
+  .logo{font-size:17px}
+  .top .pill{font-size:9px}
+  .top button{font-size:12px;padding:8px 10px}
+  .status{display:block;flex:1 0 100%;margin:0;font-size:10px;white-space:normal}
+  .layout{display:flex;flex-direction:column;gap:0;min-height:0;width:100%}
+  .center{order:0;width:100%;padding:10px;min-height:0}
+  .side.left{order:1;display:block;width:100%;max-height:none;overflow:visible;padding:12px;border-right:0;border-top:1px solid var(--line)}
+  .side.right{order:2;display:block;width:100%;max-height:none;overflow:visible;padding:12px;border:0;border-top:1px solid var(--line)}
+  .preview{width:100%;height:clamp(220px,38svh,340px);min-height:220px;flex:none;border-radius:10px}
+  .previewbar{gap:8px;margin:9px 0 2px;flex-wrap:wrap}
+  .previewbar button{padding:9px 12px}
+  .toolbar{display:grid;grid-template-columns:1fr 1fr}
+  .toolbar button{min-height:42px;padding:8px 6px;font-size:12px}
+  .drop{padding:12px;font-size:12px}
+  .media{min-height:56px}
+  .media b{font-size:12px;overflow-wrap:anywhere}
+  .preset{padding:12px;margin:7px 0}
+  .preset b{font-size:13px}
+  .side button{min-height:40px}
+  .field{align-items:center;font-size:13px}
+  .field input{min-height:38px;font-size:16px}
+  .timeline{order:3;width:100%;height:220px;min-height:220px;padding:10px;overflow:auto;border-top:1px solid var(--line)}
+  .tlhead{width:max-content;min-width:100%;flex-wrap:nowrap;gap:6px}
+  .tlhead b{font-size:12px}
+  .tlhead button{font-size:11px;padding:8px;white-space:nowrap}
+  .tlhead label{font-size:11px;white-space:nowrap}
+  .ruler,#tracks{min-width:620px}
+  .trackname{width:56px;font-size:10px}
+  button{touch-action:manipulation}
+}
+@media (max-width:380px){
+  .top .pill{display:none}
+  .top button{font-size:11px;padding:7px 8px}
+  .preview{height:220px}
+}
+
 </style></head><body>
 <div class="app">
 <header class="top"><div class="logo">DG <span>MUSIFY</span></div><span class="pill">WEB STUDIO · BETA</span><button id="newProject">Dự án mới</button><button id="saveProject">Lưu project</button><button id="openProject">Mở project</button><input id="projectFile" type="file" accept=".json" class="hidden"><div class="status" id="status">Sẵn sàng · Xử lý trên trình duyệt</div></header>
