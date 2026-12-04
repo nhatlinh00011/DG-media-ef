@@ -10,7 +10,7 @@
 <div class="layout">
 <aside class="side left"><div class="section">MEDIA LIBRARY</div><div class="toolbar"><button class="primary" id="addMedia">＋ Import Media</button><button id="addPack">＋ Import Effect Pack ZIP</button><input id="mediaFiles" type="file" multiple accept="video/*,audio/*,image/*" class="hidden"><input id="zipFile" type="file" accept=".zip,application/zip" class="hidden"></div><div class="drop" id="dropzone">Kéo thả video, audio, ảnh hoặc ZIP hiệu ứng vào đây</div><div class="section">TÀI NGUYÊN</div><div id="mediaList"></div><p class="note">Tệp được đọc cục bộ trong trình duyệt. Chưa tải lên máy chủ.</p></aside>
 <main class="center"><div class="preview" id="preview"><div class="placeholder"><div style="font-size:42px">◉</div><b>DG Musify Preview</b><p>Import media rồi chọn clip trên timeline</p></div></div><div class="previewbar"><div><button id="play">▶ Phát</button> <button id="stop">■ Dừng</button> <span class="muted" id="timecode">00:00.00</span></div><div><span class="pill">PREVIEW</span> <button id="fit">Fit</button></div></div></main>
-<aside class="side right"><div class="section">EFFECTS & PRESETS</div><button id="applyPreset" class="primary" style="width:100%">Áp dụng preset vào clip</button><div id="presetList"></div><div class="section" style="margin-top:18px">THUỘC TÍNH CLIP</div><div id="clipProps" class="note">Chọn clip trên timeline để xem thuộc tính.</div><div class="section" style="margin-top:18px">EXPORT</div><button id="exportNote" style="width:100%">Xuất hướng dẫn / trạng thái</button><p class="note">Bản Web Beta hiện tập trung quản lý media, preview clip đơn, timeline cơ bản và import pack. Render video nhiều track sẽ cần backend FFmpeg ở bước tiếp theo.</p></aside>
+<aside class="side right"><div class="section">EFFECTS & PRESETS</div><button id="syncPresets" style="width:100%;margin:0 0 8px">↻ Đồng bộ preset GitHub</button><button id="applyPreset" class="primary" style="width:100%">Áp dụng preset vào clip</button><div id="presetList"></div><div class="section" style="margin-top:18px">THUỘC TÍNH CLIP</div><div id="clipProps" class="note">Chọn clip trên timeline để xem thuộc tính.</div><div class="section" style="margin-top:18px">EXPORT</div><button id="exportNote" style="width:100%">Xuất hướng dẫn / trạng thái</button><p class="note">Bản Web Beta hiện tập trung quản lý media, preview clip đơn, timeline cơ bản và import pack. Render video nhiều track sẽ cần backend FFmpeg ở bước tiếp theo.</p></aside>
 </div>
 <section class="timeline"><div class="tlhead"><b>TIMELINE</b><span class="pill">MULTI-TRACK</span><button id="addToTimeline">＋ Thêm clip đã chọn</button><button id="split">Tách tại playhead</button><button id="deleteClip">Xóa clip</button><label class="muted">Zoom <input id="zoom" type="range" min="40" max="180" value="80"></label></div><div class="ruler"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span><span>00:40</span><span>00:50</span><span>01:00</span></div><div id="tracks"></div></section>
 </div>
@@ -29,6 +29,27 @@ const presets=[
 ["Clean White Bloom",{brightness:1.18,contrast:1.04,saturation:.95}],
 ["Laser Cyan",{brightness:1.06,contrast:1.2,saturation:1.35,tint:"#36e5ed"}]
 ];
+async function syncPresetsFromGitHub(){
+  const endpoint="https://api.github.com/repos/nhatlinh00011/DG-media-ef/contents/effects/presets?ref=main";
+  try{
+    say("Đang đồng bộ preset từ GitHub…");
+    const res=await fetch(endpoint,{headers:{"Accept":"application/vnd.github+json"}});
+    if(!res.ok) throw new Error("GitHub API "+res.status);
+    const files=await res.json();
+    const jsonFiles=files.filter(x=>x.type==="file"&&x.name.endsWith(".dgmfx.json"));
+    const loaded=await Promise.all(jsonFiles.map(async item=>{
+      const r=await fetch(item.download_url);
+      if(!r.ok) throw new Error("Không tải được "+item.name);
+      const p=await r.json();
+      return [p.name||item.name,p];
+    }));
+    if(loaded.length){
+      presets.splice(0,presets.length,...loaded);
+      renderPresets();
+      say("Đã đồng bộ "+loaded.length+" preset từ GitHub · "+new Date().toLocaleTimeString("vi-VN"));
+    }else say("GitHub chưa có preset nào; đang dùng preset tích hợp.");
+  }catch(err){say("Không đồng bộ được GitHub: "+err.message+" · Dùng preset tích hợp.");}
+}
 function say(s){$("status").textContent=s}
 function fmt(n){return new Date(n*1000).toISOString().substring(14,19)}
 function addAsset(file,kind){let url=URL.createObjectURL(file);let a={id:crypto.randomUUID(),name:file.name,type:kind||file.type.split("/")[0],mime:file.type,size:file.size,url,file};assets.push(a);renderAssets();say("Đã import: "+file.name);return a}
@@ -42,6 +63,7 @@ function renderPresets(){$("presetList").innerHTML="";presets.forEach(([name,obj
 function apply(name,obj){let c=clips.find(x=>x.id===selectedClip);if(!c){say("Chọn clip trước khi áp dụng preset");return}c.preset=name;c.settings=obj;renderTracks();renderProps();say("Đã áp dụng preset "+name)}
 $("addMedia").onclick=()=>$("mediaFiles").click();$("mediaFiles").onchange=e=>[...e.target.files].forEach(f=>addAsset(f));$("addToTimeline").onclick=()=>{let a=assets.find(x=>x.id===selectedAsset);if(a)addClip(a);else say("Chọn media trước")};
 $("addPack").onclick=()=>$("zipFile").click();$("zipFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;if(!window.JSZip){say("Không tải được JSZip. Kiểm tra mạng rồi thử lại.");return}try{let z=await JSZip.loadAsync(f),n=0;for(let [path,file] of Object.entries(z.files)){if(file.dir)continue;let ext=path.split(".").pop().toLowerCase();if(["mp4","webm","mov","mp3","wav","png","jpg","jpeg","webp"].includes(ext)){let blob=await file.async("blob"),mime=ext==="mp4"?"video/mp4":ext==="webm"?"video/webm":ext==="mp3"?"audio/mpeg":ext==="wav"?"audio/wav":ext==="png"?"image/png":ext==="jpg"||ext==="jpeg"?"image/jpeg":ext==="webp"?"image/webp":"video/quicktime";let fileObj=new File([blob],path.split("/").pop(),{type:mime});addAsset(fileObj);n++}else if(path.endsWith(".dgmfx.json")){let txt=await file.async("text");try{let p=JSON.parse(txt);presets.push([p.name||path.split("/").pop(),p]);}catch{}}}renderPresets();say("Đã nạp "+n+" media từ "+f.name)}catch(err){say("Không đọc được ZIP: "+err.message)}e.target.value=""};
+$("syncPresets").onclick=syncPresetsFromGitHub;
 $("applyPreset").onclick=()=>{let name=presets[0][0];apply(name,presets[0][1])};$("play").onclick=()=>{let c=clips.find(x=>x.id===selectedClip),a=c&&assets.find(x=>x.id===c.assetId);if(a&&a.type==="video"){previewAsset(a);activeVideo.play();playing=true;say("Đang phát preview clip")}else say("Chọn clip video để preview")};$("stop").onclick=()=>{if(activeVideo)activeVideo.pause();playing=false;say("Đã dừng preview")};
 $("deleteClip").onclick=()=>{clips=clips.filter(x=>x.id!==selectedClip);selectedClip=null;renderTracks();renderProps()};$("split").onclick=()=>{let c=clips.find(x=>x.id===selectedClip);if(!c)return;let mid=c.duration/2;if(mid<.1)return;let second={...c,id:crypto.randomUUID(),start:c.start+mid,duration:c.duration-mid};c.duration=mid;clips.push(second);renderTracks();say("Đã tách clip tại giữa clip (bản beta)")};
 $("zoom").oninput=e=>{zoom=+e.target.value;renderTracks()};$("newProject").onclick=()=>{if(!confirm("Tạo dự án mới? Timeline hiện tại sẽ được xóa."))return;clips=[];selectedClip=null;renderTracks();renderProps();say("Dự án mới")};
@@ -50,5 +72,5 @@ $("openProject").onclick=()=>$("projectFile").click();$("projectFile").onchange=
 $("exportNote").onclick=()=>{let s="DG Musify Web Beta\nMedia: "+assets.length+"\nClips: "+clips.length+"\n\nBản beta chưa render video cuối cùng.";let b=new Blob([s],{type:"text/plain"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="DG_Musify_Status.txt";a.click();URL.revokeObjectURL(u)};
 const dz=$("dropzone");["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.style.borderColor="var(--cyan)"}));dz.addEventListener("dragleave",()=>dz.style.borderColor="");dz.addEventListener("drop",e=>{e.preventDefault();dz.style.borderColor="";[...e.dataTransfer.files].forEach(f=>f.name.toLowerCase().endsWith(".zip")?loadZip(f):addAsset(f))});
 async function loadZip(f){$("zipFile").files; if(!window.JSZip){say("JSZip chưa tải");return}let z=await JSZip.loadAsync(f),n=0;for(let [path,file] of Object.entries(z.files)){if(file.dir)continue;let ext=path.split(".").pop().toLowerCase();if(["mp4","webm","mov","mp3","wav","png","jpg","jpeg","webp"].includes(ext)){let blob=await file.async("blob"),mime=ext==="mp4"?"video/mp4":ext==="mp3"?"audio/mpeg":ext==="wav"?"audio/wav":ext==="png"?"image/png":ext==="jpg"||ext==="jpeg"?"image/jpeg":"video/webm";addAsset(new File([blob],path.split("/").pop(),{type:mime}));n++}else if(path.endsWith(".dgmfx.json")){try{let p=JSON.parse(await file.async("text"));presets.push([p.name||path.split("/").pop(),p])}catch{}}}renderPresets();say("Đã nạp "+n+" tài nguyên từ ZIP")}
-renderPresets();renderTracks();
+renderPresets();renderTracks();syncPresetsFromGitHub();
 </script></body></html>
