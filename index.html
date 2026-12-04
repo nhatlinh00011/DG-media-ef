@@ -147,11 +147,12 @@ async function syncPresetsFromGitHub(){
       const p=await r.json();
       return [p.name||item.name,p];
     }));
-    if(loaded.length){
-      presets.splice(0,presets.length,...loaded);
+    const visualPresets=loaded.filter(([,p])=>["circular","mandala","bars"].includes(p.visualMode));
+    if(visualPresets.length){
+      presets.splice(0,presets.length,...presets,...visualPresets.filter(([n])=>!presets.some(([base])=>base===n)));
       renderPresets();
-      say("Đã đồng bộ "+loaded.length+" preset từ GitHub · "+new Date().toLocaleTimeString("vi-VN"));
-    }else say("GitHub chưa có preset nào; đang dùng preset tích hợp.");
+      say("Đã đồng bộ "+visualPresets.length+" visualizer preset từ GitHub.");
+    }else say("Đang dùng 3 hiệu ứng visualizer mặc định.");
   }catch(err){say("Không đồng bộ được GitHub: "+err.message+" · Dùng preset tích hợp.");}
 }
 function say(s){$("status").textContent=s}
