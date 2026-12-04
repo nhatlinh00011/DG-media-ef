@@ -103,6 +103,17 @@ body{width:100%;max-width:100%;overflow-x:hidden}
  .editor-actions{margin-left:0}
 }
 
+
+/* In edit mode, keep the output canvas off the editing screen */
+.app[data-mode="editor"] .center{display:none}
+.app[data-mode="editor"] .layout{grid-template-columns:minmax(220px,1fr) minmax(280px,1fr)}
+.app[data-mode="editor"] .side.left,.app[data-mode="editor"] .side.right{display:block}
+@media(max-width:600px){
+ .app[data-mode="editor"] .layout{display:flex;flex-direction:column}
+ .app[data-mode="editor"] .center{display:none}
+ .app[data-mode="editor"] .side.left,.app[data-mode="editor"] .side.right{display:block;width:100%;max-height:none;overflow:visible}
+}
+
 </style></head><body>
 <div class="app">
 <header class="top"><div class="logo">DG <span>MUSIFY</span></div><span class="pill">WEB STUDIO · BETA</span><button id="newProject">Dự án mới</button><button id="saveProject">Lưu project</button><button id="openProject">Mở project</button><input id="projectFile" type="file" accept=".json" class="hidden"><div class="status" id="status">Sẵn sàng · Xử lý trên trình duyệt</div><nav class="mode-nav"><button id="showStage" class="mode-btn active">▣ Màn hình hiển thị</button><button id="showEditor" class="mode-btn">♫ Chỉnh sửa</button></nav></header>
