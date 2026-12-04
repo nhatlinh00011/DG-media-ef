@@ -209,6 +209,7 @@ function renderTracks(){let root=$("tracks");root.innerHTML="";["VIDEO","AUDIO",
 function renderProps(){let c=clips.find(x=>x.id===selectedClip);$("clipProps").innerHTML=c?'<b>'+esc(c.name)+'</b><div class="field">Start <input id="pStart" type="number" min="0" step=".1" value="'+c.start.toFixed(1)+'"></div><div class="field">Duration <input id="pDur" type="number" min=".1" step=".1" value="'+c.duration.toFixed(1)+'"></div><div class="field">Preset <span>'+esc(c.preset||"None")+'</span></div>':'Chọn clip trên timeline để xem thuộc tính.';if(c){$("pStart").onchange=e=>{c.start=Math.max(0,+e.target.value);renderTracks()};$("pDur").onchange=e=>{c.duration=Math.max(.1,+e.target.value);renderTracks()}}}
 const fxIcons=["✨","⚡","🌟","🌫️","🎬","💗","🔥","📼","☀️","💠","🌈","〰️"];
 let activeEffects=new Set();let visualFrame=0,audioCtx=null,analyser=null,sourceNode=null,visualRaf=0;
+let overlayBitmap=null;
 function renderPresets(){$("presetList").innerHTML="";presets.forEach(([name,obj],i)=>{let d=document.createElement("button");d.type="button";d.className="preset"+(activeEffects.has(name)?" active":"");d.innerHTML='<span class="fxicon">'+fxIcons[i%fxIcons.length]+'</span><span class="fxtitle">'+esc(name)+'</span><span class="fxcheck">'+(activeEffects.has(name)?"✓ ĐANG BẬT":"CHẠM ĐỂ BẬT")+"</span>";d.onclick=()=>{if(activeEffects.has(name))activeEffects.delete(name);else activeEffects.add(name);renderPresets();updateFxLabel();if(activeVideo&&activeVideo.tagName==="AUDIO"&&!activeVideo.paused){let cv=$("musicVisualizer");if(cv)drawVisualizer(activeVideo,cv)}};$("presetList").append(d)});updateFxLabel()}
 function updateFxLabel(){$("activeFxLabel").textContent=activeEffects.size?"Đang bật: "+Array.from(activeEffects).join(" · "):"Chưa bật hiệu ứng"}
 function apply(name,obj){let c=clips.find(x=>x.id===selectedClip);if(c){c.preset=name;c.settings=obj;renderTracks();renderProps()}activeEffects.add(name);renderPresets();say("Đã bật hiệu ứng "+name)}
@@ -221,9 +222,12 @@ function drawVisualizer(audio,canvas){
  let ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  let data=new Uint8Array(analyser?analyser.frequencyBinCount:128);
  if(analyser)analyser.getByteFrequencyData(data);else for(let i=0;i<data.length;i++)data[i]=Math.max(0,Math.min(255,80+70*Math.sin(audio.currentTime*5+i*.35)));
- let chosen=presets.find(([n])=>activeEffects.has(n)),mode=chosen?chosen[1].visualMode:"circular",tint=chosen?chosen[1].tint:"#c66bff",cx=w/2,cy=h/2;
+ let auto=$("autoCycle")?.checked,chosen=auto?presets[Math.floor(audio.currentTime/7)%presets.length]:presets.find(([n])=>activeEffects.has(n));
+ let mode=chosen?chosen[1].visualMode:"circular",tint=chosen?chosen[1].tint:"#c66bff",cx=w/2,cy=h/2;
  const level=i=>(data[Math.floor(i*data.length/96)%data.length]||0)/255;
- ctx.save();ctx.globalCompositeOperation="lighter";
+ ctx.save();
+ let pulse=.92+.08*Math.sin(audio.currentTime*3.1);ctx.translate(cx,cy);ctx.scale(pulse,pulse);ctx.translate(-cx,-cy);
+ ctx.globalCompositeOperation="lighter";
  if(mode==="bars"){
   let count=Math.min(96,Math.max(32,Math.floor(w/5))),gap=2,bw=(w-gap*(count-1))/count;
   for(let i=0;i<count;i++){let v=level(i),bh=Math.max(2,v*h*.48),x=i*(bw+gap),y=cy-bh/2,g=ctx.createLinearGradient(0,y,0,y+bh);g.addColorStop(0,"#f5d8ff");g.addColorStop(.45,tint);g.addColorStop(1,"#7136cf");ctx.fillStyle=g;ctx.shadowColor=tint;ctx.shadowBlur=9;ctx.fillRect(x,y,bw,bh)}
@@ -234,12 +238,34 @@ function drawVisualizer(audio,canvas){
    for(let i=0;i<24;i++){let a=i*Math.PI*2/24,amp=level(i*4),r=Math.min(w,h)*(.12+layer*.055),petal=r+amp*Math.min(w,h)*.13;ctx.save();ctx.rotate(a);ctx.beginPath();ctx.ellipse(0,-r*.72,Math.max(3,petal*.22),petal*.72,0,0,Math.PI*2);ctx.strokeStyle=layer%2?"#8f48ff":tint;ctx.globalAlpha=.38+amp*.58;ctx.lineWidth=1.4;ctx.shadowColor=tint;ctx.shadowBlur=12;ctx.stroke();ctx.restore()}
    ctx.restore()}
   ctx.beginPath();ctx.arc(cx,cy,Math.min(w,h)*(.08*pulse),0,Math.PI*2);ctx.strokeStyle="#f1caff";ctx.lineWidth=2;ctx.shadowBlur=18;ctx.shadowColor=tint;ctx.stroke();
+ }else if(mode==="tunnel"||mode==="vortex"||mode==="pulse"||mode==="stars"||mode==="aurora"||mode==="flame"||mode==="bloom"){
+  let radius=Math.min(w,h)*.43,beat=.82+.18*Math.sin(audio.currentTime*4);
+  if(mode==="tunnel"||mode==="pulse"||mode==="bloom"){
+   for(let k=0;k<13;k++){let z=((k/13+audio.currentTime*.16)%1),r=radius*(1-z)*beat;ctx.beginPath();ctx.arc(cx,cy,Math.max(2,r),0,Math.PI*2);ctx.strokeStyle=tint;ctx.globalAlpha=(1-z)*.75;ctx.lineWidth=1+level(k*7)*4;ctx.shadowColor=tint;ctx.shadowBlur=18;ctx.stroke()}
+  }else if(mode==="vortex"){
+   for(let i=0;i<9;i++){ctx.beginPath();for(let j=0;j<180;j++){let t=j/179*Math.PI*5+i*Math.PI*2/9,r=5+j/179*radius*(.35+level(i*9)*.4),a=t+audio.currentTime*.8;let x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle=tint;ctx.globalAlpha=.5;ctx.lineWidth=2;ctx.shadowBlur=14;ctx.stroke()}
+  }else if(mode==="stars"){
+   for(let i=0;i<110;i++){let a=i*2.399+audio.currentTime*.08,z=(i*37+audio.currentTime*95)%radius,x=cx+Math.cos(a)*z,y=cy+Math.sin(a)*z,s=1+z/radius*3;ctx.fillStyle="#fff";ctx.globalAlpha=.25+z/radius*.7;ctx.beginPath();ctx.arc(x,y,s,0,Math.PI*2);ctx.fill()}
+  }else if(mode==="aurora"){
+   for(let k=0;k<5;k++){ctx.beginPath();for(let x=0;x<=w;x+=8){let y=cy+(k-2)*24+Math.sin(x*.012+audio.currentTime*1.3+k)*35+Math.sin(x*.025-audio.currentTime)*15;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle=["#34d399","#22d3ee","#a78bfa","#f0abfc","#60a5fa"][k];ctx.globalAlpha=.65;ctx.lineWidth=12;ctx.shadowBlur=22;ctx.stroke()}
+  }else{
+   for(let i=0;i<90;i++){let a=i*2.4,z=(i*31+audio.currentTime*75)%radius,x=cx+Math.cos(a)*z*.65,y=cy+Math.sin(a)*z*.65;ctx.fillStyle=i%2?"#fb923c":"#fde68a";ctx.globalAlpha=.2+level(i)*.7;ctx.beginPath();ctx.arc(x,y,1+level(i)*5,0,Math.PI*2);ctx.fill()}
+  }
+  ctx.beginPath();ctx.arc(cx,cy,Math.min(w,h)*(.07+.025*beat),0,Math.PI*2);ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.shadowColor=tint;ctx.shadowBlur=28;ctx.stroke();
  }else{
   let count=128,base=Math.min(w,h)*.19;
   for(let i=0;i<count;i++){let a=i/count*Math.PI*2,amp=level(i),r2=base+Math.max(2,amp*Math.min(w,h)*.3);ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*base,cy+Math.sin(a)*base);ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);ctx.strokeStyle=i%4===0?"#f2d6ff":tint;ctx.globalAlpha=.35+amp*.65;ctx.lineWidth=i%4===0?2:1;ctx.shadowColor=tint;ctx.shadowBlur=10;ctx.stroke()}
   for(let ring=0;ring<3;ring++){ctx.beginPath();ctx.arc(cx,cy,base*(.72+ring*.22),0,Math.PI*2);ctx.strokeStyle=tint;ctx.globalAlpha=.25;ctx.lineWidth=1;ctx.stroke()}
  }
  ctx.restore();ctx.globalAlpha=1;
+ // Secondary visual layers
+ let time=audio.currentTime;
+ if($("layerSpotlight")?.checked){ctx.save();ctx.globalCompositeOperation="screen";for(let i=0;i<3;i++){let a=Math.sin(time*.7+i*2.1)*.65+i*.45;ctx.fillStyle="rgba(170,130,255,.12)";ctx.beginPath();ctx.moveTo(cx,0);ctx.lineTo(cx+Math.cos(a)*w*.9,h);ctx.lineTo(cx+Math.cos(a+.22)*w*.9,h);ctx.closePath();ctx.fill()}ctx.restore()}
+ if($("layerSnow")?.checked){ctx.save();ctx.fillStyle="#fff";for(let i=0;i<90;i++){let x=(i*97+Math.sin(time+i)*16)%w,y=(i*53+time*(22+i%6)*2)%(h+12);ctx.globalAlpha=.35+(i%5)*.12;ctx.beginPath();ctx.arc(x,y,1+(i%3),0,Math.PI*2);ctx.fill()}ctx.restore()}
+ if($("layerLightning")?.checked&&Math.sin(time*2.7)>.88){ctx.save();ctx.strokeStyle="#d9f5ff";ctx.lineWidth=3;ctx.shadowColor="#8bdcff";ctx.shadowBlur=24;ctx.beginPath();let x=w*(.2+(Math.sin(time*7)+1)*.25);ctx.moveTo(x,0);for(let y=0;y<h;y+=24){x+=(Math.sin(y*2+time*30)) * 24;ctx.lineTo(x,y)}ctx.stroke();ctx.restore()}
+ if($("layerShake")?.checked&&Math.sin(time*18)>.45){ctx.save();ctx.globalAlpha=.35;ctx.strokeStyle="#fff";ctx.lineWidth=8;ctx.strokeRect(5,5,w-10,h-10);ctx.restore()}
+ if(overlayBitmap){let scale=Number($("overlayScale")?.value||20)/100,iw=w*scale,ih=iw*overlayBitmap.height/overlayBitmap.width;ctx.drawImage(overlayBitmap,w-iw-16,16,iw,ih)}
+ let title=$("overlayText")?.value?.trim();if(title){let size=Number($("overlayTextSize")?.value||34);ctx.save();ctx.textAlign="center";ctx.font="800 "+size+"px system-ui";ctx.lineWidth=5;ctx.strokeStyle="#080512";ctx.fillStyle="#fff";ctx.shadowColor=tint;ctx.shadowBlur=18;ctx.strokeText(title,cx,h-26,w-30);ctx.fillText(title,cx,h-26,w-30);ctx.restore()}
 }
 
 $("addMusic").onclick=()=> $("musicFiles").click();$("musicFiles").onchange=e=>{[...e.target.files].forEach(f=>addAsset(f,"audio"));e.target.value="";};$("addMedia").onclick=()=> $("mediaFiles").click();$("mediaFiles").onchange=e=>{[...e.target.files].forEach(f=>addAsset(f));e.target.value="";};$("addToTimeline").onclick=()=>{let a=assets.find(x=>x.id===selectedAsset);if(a)addClip(a);else say("Chọn media trước")};
