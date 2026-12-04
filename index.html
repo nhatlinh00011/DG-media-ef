@@ -158,6 +158,7 @@ body{width:100%;max-width:100%;overflow-x:hidden}
 <label class="field">Ảnh nền từ album <select id="albumBackground" class="effect-select"><option value="">Không chọn ảnh album</option></select></label>
 <label class="layer-upload">＋ Import ảnh nền riêng<input id="backgroundImage" type="file" accept="image/*" hidden></label>
 <label class="field">Độ mờ nền <input id="backgroundOpacity" type="range" min="10" max="100" value="75"></label>
+<label class="layer-upload">＋ Chọn logo / ảnh phủ<input id="overlayLogo" type="file" accept="image/*" hidden></label>
 <label class="field">Kích thước logo <input id="overlayScale" type="range" min="8" max="45" value="20"></label>
 <div class="section" style="margin-top:14px">CHÈN NỘI DUNG CHỮ</div>
 <input id="overlayText" class="overlay-text" type="text" maxlength="90" placeholder="Nhập tiêu đề / tên ca sĩ...">
@@ -258,19 +259,15 @@ function renderProps(){let c=clips.find(x=>x.id===selectedClip);$("clipProps").i
 const fxIcons=["✨","⚡","🌟","🌫️","🎬","💗","🔥","📼","☀️","💠","🌈","〰️"];
 let activeEffects=new Set();let visualFrame=0,audioCtx=null,analyser=null,sourceNode=null,visualRaf=0;
 let overlayBitmap=null,backgroundBitmap=null;
-function renderPresets(){
- let select=$("effectSelect");if(!select)return;
- let previous=select.value;select.innerHTML="";
- presets.forEach(([name,obj],i)=>{let option=document.createElement("option");option.value=name;option.textContent=fxIcons[i%fxIcons.length]+"  "+name+(activeEffects.has(name)?"  ✓":"");select.append(option)});
- if(presets.some(([name])=>name===previous))select.value=previous;
- let q=$("quickEffectSelect");if(q){let keep=q.value;q.innerHTML="";presets.forEach(([name],i)=>{let o=document.createElement("option");o.value=name;o.textContent=(fxIcons[i%fxIcons.length]||"✨")+" "+name;q.append(o)});let found=presets.findIndex(x=>x[0]===keep);quickEffectIndex=found>=0?found:Math.min(quickEffectIndex,presets.length-1);syncQuickEffectUI()}updateEffectButtons();updateFxLabel();
-}
 let quickEffectIndex=0;
-function syncQuickEffectUI(){let item=presets[quickEffectIndex];if(!item)return;$("effectQuickName").textContent=(fxIcons[quickEffectIndex%fxIcons.length]||"✨")+" "+item[0];$("effectSelect").value=item[0];$("quickEffectSelect").value=item[0];updateEffectButtons()}
-function previewQuickEffect(index){if(!presets.length)return;quickEffectIndex=(index+presets.length)%presets.length;let [name]=presets[quickEffectIndex];$("autoCycle").checked=false;activeEffects.clear();activeEffects.add(name);syncQuickEffectUI();updateFxLabel();if(activeVideo?.tagName==="AUDIO"&&!activeVideo.paused){let cv=$("musicVisualizer");if(cv)drawVisualizer(activeVideo,cv)}}
-function updateEffectButtons(){let name=$("effectSelect")?.value,btn=$("toggleEffect");if(btn){let on=activeEffects.has(name);btn.textContent=on?"Tắt hiệu ứng":"Bật hiệu ứng";btn.classList.toggle("active",on)}}
-
-function updateFxLabel(){$("activeFxLabel").textContent=activeEffects.size?"Đang bật: "+Array.from(activeEffects).join(" · "):"Chưa bật hiệu ứng"}
+function renderPresets(){
+ let q=$("quickEffectSelect");if(q){let keep=q.value;q.innerHTML="";presets.forEach(([name],i)=>{let o=document.createElement("option");o.value=name;o.textContent=(fxIcons[i%fxIcons.length]||"✨")+" "+name;q.append(o)});let found=presets.findIndex(x=>x[0]===keep);quickEffectIndex=found>=0?found:Math.max(0,Math.min(quickEffectIndex,presets.length-1));syncQuickEffectUI()}
+ updateFxLabel();
+}
+function syncQuickEffectUI(){let item=presets[quickEffectIndex];if(!item)return;let name=item[0],label=$("effectQuickName"),q=$("quickEffectSelect");if(label)label.textContent=(fxIcons[quickEffectIndex%fxIcons.length]||"✨")+" "+name;if(q)q.value=name}
+function previewQuickEffect(index){if(!presets.length)return;quickEffectIndex=(index+presets.length)%presets.length;let [name]=presets[quickEffectIndex];let auto=$("autoCycle");if(auto)auto.checked=false;activeEffects.clear();activeEffects.add(name);syncQuickEffectUI();updateFxLabel();if(activeVideo?.tagName==="AUDIO"&&!activeVideo.paused){let cv=$("musicVisualizer");if(cv)drawVisualizer(activeVideo,cv)}}
+function updateEffectButtons(){}
+function updateFxLabel(){let label=$("activeFxLabel");if(label)label.textContent=activeEffects.size?"Đang bật: "+Array.from(activeEffects).join(" · "):"Chưa bật hiệu ứng"}
 function apply(name,obj){let c=clips.find(x=>x.id===selectedClip);if(c){c.preset=name;c.settings=obj;renderTracks();renderProps()}activeEffects.add(name);renderPresets();say("Đã bật hiệu ứng "+name)}
 function stopVisualizer(){if(visualRaf)cancelAnimationFrame(visualRaf);visualRaf=0}
 function startVisualizer(audio,canvas){stopVisualizer();try{if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();analyser=audioCtx.createAnalyser();analyser.fftSize=256}if(audioCtx.state==="suspended")audioCtx.resume();if(!audio._dgSource){sourceNode=audioCtx.createMediaElementSource(audio);sourceNode.connect(analyser);analyser.connect(audioCtx.destination);audio._dgSource=true}}catch(e){analyser=null}const loop=()=>{drawVisualizer(audio,canvas);if(!audio.paused&&!audio.ended)visualRaf=requestAnimationFrame(loop)};loop()}
@@ -354,9 +351,6 @@ function drawVisualizer(audio,canvas){
 
 $("addMusic").onclick=()=> $("musicFiles").click();$("musicFiles").onchange=e=>{[...e.target.files].forEach(f=>addAsset(f,"audio"));e.target.value="";};$("addMedia").onclick=()=> $("mediaFiles").click();$("mediaFiles").onchange=e=>{[...e.target.files].forEach(f=>addAsset(f));e.target.value="";};$("addToTimeline").onclick=()=>{let a=assets.find(x=>x.id===selectedAsset);if(a){let clip=addClip(a,timelineEnd());say("Đã thêm bản sao clip vào timeline")}else say("Chọn media trước")};
 $("addPack").onclick=()=>$("zipFile").click();$("zipFile").onchange=async e=>{let f=e.target.files[0];if(!f)return;if(!window.JSZip){say("Không tải được JSZip. Kiểm tra mạng rồi thử lại.");return}try{let z=await JSZip.loadAsync(f),n=0;for(let [path,file] of Object.entries(z.files)){if(file.dir)continue;let ext=path.split(".").pop().toLowerCase();if(["mp4","webm","mov","mp3","wav","png","jpg","jpeg","webp"].includes(ext)){let blob=await file.async("blob"),mime=ext==="mp4"?"video/mp4":ext==="webm"?"video/webm":ext==="mp3"?"audio/mpeg":ext==="wav"?"audio/wav":ext==="png"?"image/png":ext==="jpg"||ext==="jpeg"?"image/jpeg":ext==="webp"?"image/webp":"video/quicktime";let fileObj=new File([blob],path.split("/").pop(),{type:mime});addAsset(fileObj);n++}else if(path.endsWith(".dgmfx.json")){let txt=await file.async("text");try{let p=JSON.parse(txt);presets.push([p.name||path.split("/").pop(),p]);}catch{}}}renderPresets();say("Đã nạp "+n+" media từ "+f.name)}catch(err){say("Không đọc được ZIP: "+err.message)}e.target.value=""};
-$("effectSelect").onchange=updateEffectButtons;
-$("toggleEffect").onclick=()=>{let name=$("effectSelect").value;if(!name)return;if(activeEffects.has(name))activeEffects.delete(name);else activeEffects.add(name);renderPresets();if(activeVideo&&activeVideo.tagName==="AUDIO"&&!activeVideo.paused){let cv=$("musicVisualizer");if(cv)drawVisualizer(activeVideo,cv)}};
-$("addEffectTrack").onclick=()=>{let name=$("effectSelect").value,p=presets.find(x=>x[0]===name);if(p){addEffectClip(p[0],p[1],timelineEnd());$("effectPicker").hidden=true;$("showEffectPicker").textContent="＋ Chọn hiệu ứng khác";say("Đã thêm hiệu ứng vào FX và thu gọn danh sách")}};
 function clockLabel(t){return Number.isFinite(t)?fmtAudio(t):"00:00"}
 function updateStageTransport(){let m=activeVideo,d=m?.duration||0,t=m?.currentTime||0;$("stageCurrent").textContent=clockLabel(t);$("stageDuration").textContent=clockLabel(d);$("stageSeek").value=d?Math.round(t/d*1000):0}
 $("stagePlay").onclick=()=>{if(!activeVideo){say("Hãy import nhạc hoặc video trước");return}activeVideo.play().then(()=>{playing=true;say("Đang phát")}).catch(()=>say("Không thể phát nội dung này"))};
@@ -372,7 +366,7 @@ $("effectOpen").onclick=()=>$("quickEffectMenu").hidden=!$("quickEffectMenu").hi
 $("quickEffectSelect").onchange=e=>{let i=presets.findIndex(x=>x[0]===e.target.value);if(i>=0)previewQuickEffect(i)};
 $("quickEffectAdd").onclick=()=>{let [name,obj]=presets[quickEffectIndex];addEffectClip(name,obj,timelineEnd());$("quickEffectMenu").hidden=true;say("Đã thêm "+name+" vào FX")};
 $("syncPresets").onclick=syncPresetsFromGitHub;
-$("overlayImage").onchange=e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file),img=new Image();img.onload=()=>{overlayBitmap=img;say("Đã thêm ảnh / logo lên visualizer")};img.src=url};
+$("overlayLogo").onchange=e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file),img=new Image();img.onload=()=>{overlayBitmap=img;say("Đã thêm ảnh / logo phủ lên visualizer")};img.src=url};
 $("backgroundImage").onchange=e=>{let file=e.target.files[0];if(!file)return;let url=URL.createObjectURL(file),img=new Image();img.onload=()=>{backgroundBitmap=img;$("albumBackground").value="";let a=addAsset(file,"image");say("Đã thêm ảnh nền và tự tạo clip OVERLAY")};img.src=url};
 $("albumBackground").onchange=e=>{let a=assets.find(x=>x.id===e.target.value&&x.type==="image");if(!a){backgroundBitmap=null;return}let img=new Image();img.onload=()=>{backgroundBitmap=img;let clip=clips.find(x=>x.assetId===a.id);if(!clip)addClip(a,timelineEnd());say("Đã đặt ảnh album vào timeline lớp OVERLAY")};img.src=a.url};
 $("backgroundSelect").onchange=()=>{backgroundBitmap=null;$("albumBackground").value="";let mode=$("backgroundSelect").value;if(mode!=="none"){let name=$("backgroundSelect").selectedOptions[0].textContent;clips.push({id:crypto.randomUUID(),name,type:"background",start:timelineEnd(),duration:30,trimStart:0,trimEnd:30,backgroundMode:mode});selectedClip=clips[clips.length-1].id;renderTracks();renderProps();say("Đã thêm nền vào lớp OVERLAY trên timeline")}};
