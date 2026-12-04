@@ -1,0 +1,37 @@
+{
+  "format": "dg-musify-effect-preset",
+  "version": 1,
+  "name": "03 - Warm Gold Particles",
+  "category": "Atmosphere",
+  "description": "Tông vàng ấm cho bụi sáng, hạt bay và nhạc ballad/lofi.",
+  "source_file": "DG Musify Native Preset",
+  "converter": "DG Musify Effect Studio",
+  "safe_mode": true,
+  "operations": [
+    {
+      "type": "glow",
+      "value": 0.55,
+      "source_hint": "glow"
+    },
+    {
+      "type": "brightness",
+      "value": 5,
+      "source_hint": "brightness"
+    },
+    {
+      "type": "saturation",
+      "value": 0.9,
+      "source_hint": "saturation"
+    },
+    {
+      "type": "tint",
+      "value": "#ffbd62",
+      "source_hint": "tint"
+    }
+  ],
+  "unsupported": [],
+  "notes": [
+    "Preset tạo riêng cho DG Musify.",
+    "Có thể chỉnh tiếp bằng các thuộc tính clip."
+  ]
+}
