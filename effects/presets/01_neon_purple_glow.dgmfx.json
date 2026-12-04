@@ -1,0 +1,37 @@
+{
+  "format": "dg-musify-effect-preset",
+  "version": 1,
+  "name": "01 - Neon Purple Glow",
+  "category": "Neon / Glow",
+  "description": "Tăng sáng và phát quầng tím cho visualizer, logo và overlay neon.",
+  "source_file": "DG Musify Native Preset",
+  "converter": "DG Musify Effect Studio",
+  "safe_mode": true,
+  "operations": [
+    {
+      "type": "glow",
+      "value": 0.85,
+      "source_hint": "glow"
+    },
+    {
+      "type": "brightness",
+      "value": 8,
+      "source_hint": "brightness"
+    },
+    {
+      "type": "saturation",
+      "value": 1.25,
+      "source_hint": "saturation"
+    },
+    {
+      "type": "tint",
+      "value": "#9d5cff",
+      "source_hint": "tint"
+    }
+  ],
+  "unsupported": [],
+  "notes": [
+    "Preset tạo riêng cho DG Musify.",
+    "Có thể chỉnh tiếp bằng các thuộc tính clip."
+  ]
+}
