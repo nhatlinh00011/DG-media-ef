@@ -139,7 +139,7 @@ body{width:100%;max-width:100%;overflow-x:hidden}
 <div class="layout">
 <aside class="side left"><div class="section">MEDIA LIBRARY</div><div class="toolbar"><button class="primary" id="addMusic">♫ Import Nhạc</button><button id="addMedia">＋ Import Video / Ảnh</button><button id="addPack">＋ Import Effect Pack ZIP</button><input id="musicFiles" type="file" multiple accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg" class="hidden"><input id="mediaFiles" type="file" multiple accept="video/*,image/*" class="hidden"><input id="zipFile" type="file" accept=".zip,application/zip" class="hidden"></div><div class="drop" id="dropzone">Kéo thả video, audio, ảnh hoặc ZIP hiệu ứng vào đây</div><div class="section">TÀI NGUYÊN</div><div id="mediaList"></div><p class="note">Tệp được đọc cục bộ trong trình duyệt. Chưa tải lên máy chủ.</p></aside>
 <main class="center"><div class="stage-heading"><span class="pill">OUTPUT DISPLAY</span><span id="stageTitle">DG Musify · Màn hình hiển thị</span></div><div class="preview" id="preview"><div class="placeholder"><div style="font-size:42px">◉</div><b>DG Musify Display</b><p>Nội dung tạo sẽ hiển thị tại đây</p></div></div></main>
-<aside class="side right"><div class="section">EFFECTS & PRESETS</div><button id="syncPresets" style="width:100%;margin:0 0 8px">↻ Đồng bộ preset GitHub</button><button id="applyPreset" class="primary" style="width:100%">Áp dụng preset vào clip</button><div class="note" style="margin:5px 0 8px">Chạm ô để bật/tắt hiệu ứng. Có thể chọn nhiều hiệu ứng cùng lúc.</div><div id="presetList"></div><div id="activeFxLabel" class="note" style="margin:7px 0">Chưa bật hiệu ứng</div>
+<aside class="side right"><div class="section">EFFECTS & PRESETS</div><button id="syncPresets" style="width:100%;margin:0 0 8px">↻ Đồng bộ preset GitHub</button><button id="applyPreset" class="primary" style="width:100%">Áp dụng preset vào clip</button><div class="note" style="margin:5px 0 8px">10 hiệu ứng chuyển động. Mặc định tự luân phiên mỗi 7 giây khi phát nhạc.</div><label class="layer-option"><input type="checkbox" id="autoCycle" checked> 🔁 Tự động luân phiên hiệu ứng</label><div id="presetList"></div><div id="activeFxLabel" class="note" style="margin:7px 0">Chưa bật hiệu ứng</div>
 <div class="section" style="margin-top:16px">LAYER HIỆU ỨNG PHỤ</div>
 <label class="layer-option"><input type="checkbox" id="layerLightning"> ⚡ Tia sét</label>
 <label class="layer-option"><input type="checkbox" id="layerSpotlight"> 🔦 Đèn sân khấu</label>
@@ -162,7 +162,14 @@ const $=id=>document.getElementById(id);let assets=[],clips=[],selectedAsset=nul
 const presets=[
 ["Circular Spectrum",{visualMode:"circular",tint:"#c66bff"}],
 ["Mandala Visualizer",{visualMode:"mandala",tint:"#d46bff"}],
-["Spectrum Bars",{visualMode:"bars",tint:"#d98cff"}]
+["Spectrum Bars",{visualMode:"bars",tint:"#d98cff"}],
+["Galaxy Tunnel",{visualMode:"tunnel",tint:"#8b5cf6"}],
+["Neon Vortex",{visualMode:"vortex",tint:"#e879f9"}],
+["Pulse Rings",{visualMode:"pulse",tint:"#38bdf8"}],
+["Starfield Zoom",{visualMode:"stars",tint:"#c4b5fd"}],
+["Aurora Waves",{visualMode:"aurora",tint:"#34d399"}],
+["Flame Core",{visualMode:"flame",tint:"#fb923c"}],
+["Cosmic Bloom",{visualMode:"bloom",tint:"#f0abfc"}],
 ];
 async function syncPresetsFromGitHub(){
   const endpoint="https://api.github.com/repos/nhatlinh00011/DG-media-ef/contents/effects/presets?ref=main";
