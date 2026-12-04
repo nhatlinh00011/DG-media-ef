@@ -1,0 +1,32 @@
+{
+  "format": "dg-musify-effect-preset",
+  "version": 1,
+  "name": "05 - Deep Cinematic",
+  "category": "Cinematic",
+  "description": "Tăng tương phản và giảm bão hòa cho nền tối, video phong cách điện ảnh.",
+  "source_file": "DG Musify Native Preset",
+  "converter": "DG Musify Effect Studio",
+  "safe_mode": true,
+  "operations": [
+    {
+      "type": "contrast",
+      "value": 1.28,
+      "source_hint": "contrast"
+    },
+    {
+      "type": "saturation",
+      "value": 0.72,
+      "source_hint": "saturation"
+    },
+    {
+      "type": "brightness",
+      "value": -4,
+      "source_hint": "brightness"
+    }
+  ],
+  "unsupported": [],
+  "notes": [
+    "Preset tạo riêng cho DG Musify.",
+    "Có thể chỉnh tiếp bằng các thuộc tính clip."
+  ]
+}
