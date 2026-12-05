@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DG Media Neon Visualizer</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050713;color:#eee;font:15px system-ui;min-height:100vh;display:grid;place-items:center;padding:16px}.app{width:min(1100px,100%)}header,.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0}h2{font-size:20px;margin:0;letter-spacing:2px}.stage{aspect-ratio:16/9;border:1px solid #30304c;border-radius:14px;overflow:hidden;background:#050713;box-shadow:0 15px 60px #000}canvas{width:100%;height:100%;display:block}button,label{background:#171b31;border:1px solid #46476b;color:white;padding:10px 15px;border-radius:24px;cursor:pointer}input{max-width:230px}audio{width:min(440px,100%)}small{color:#a8acc8}
+</style></head><body><main class="app"><header><div><h2>DG MEDIA · NEON MUSIC VISUALIZER</h2><small>Neon ring · inward laser rays · reactive flowers</small></div><label>Chọn nhạc <input id="file" type="file" accept="audio/*"></label></header><div class="stage"><canvas id="c" width="1600" height="900"></canvas></div><div class="bar"><audio id="audio" controls></audio><button id="demo">Hiệu ứng mẫu</button><button id="full">Toàn màn hình</button></div><small id="status">Chọn MP3/WAV để phân tích âm thanh và đồng bộ hiệu ứng theo nhạc. Âm thanh chỉ xử lý trong trình duyệt.</small></main>
+<script>
+(()=>{const c=document.querySelector('#c'),x=c.getContext('2d'),a=document.querySelector('#audio'),f=document.querySelector('#file'),status=document.querySelector('#status'),W=1600,H=900,cx=800,cy=435;let ac,an,data,demo=false,last=0,bass=0,mid=0,treble=0;
+function init(){if(ac)return;ac=new(window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.8;const s=ac.createMediaElementSource(a);s.connect(an);an.connect(ac.destination);data=new Uint8Array(an.frequencyBinCount)}
+function avg(i,j){let z=0;for(let k=i;k<j;k++)z+=data[k];return z/(j-i)/255}
+f.onchange=()=>{if(!f.files[0])return;a.src=URL.createObjectURL(f.files[0]);a.play().then(()=>{init();ac.resume()}).catch(()=>{});demo=false;status.textContent='Đang phát: '+f.files[0].name};
+a.onplay=()=>{init();if(ac.state==='suspended')ac.resume();demo=false};
+document.querySelector('#demo').onclick=()=>{demo=true;status.textContent='Đang chạy hiệu ứng mẫu. Chọn nhạc để đồng bộ theo âm thanh thật.'};
+document.querySelector('#full').onclick=()=>document.querySelector('.stage').requestFullscreen?.();
+function glow(color,n){x.shadowColor=color;x.shadowBlur=n}
+function ray(x1,y1,x2,y2,color,w,alpha){x.globalAlpha=alpha;x.strokeStyle=color;x.lineWidth=w;x.beginPath();x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();x.globalAlpha=1}
+function flower(px,py,r,angle,color,p){x.save();x.translate(px,py);x.rotate(angle);x.scale(p,p);glow(color,25);for(let i=0;i<8;i++){x.rotate(Math.PI/4);x.beginPath();x.ellipse(0,-r*.53,r*.23,r*.47,0,0,Math.PI*2);x.strokeStyle=color;x.lineWidth=5;x.stroke()}x.beginPath();x.arc(0,0,r*.13,0,7);x.fillStyle=color;x.fill();x.restore();x.shadowBlur=0}
+function frame(t){let dt=Math.min(.05,(t-last)/1000||.016);last=t;let b=.12,m=.1,h=.1;if(an&&a.src){an.getByteFrequencyData(data);b=avg(2,18);m=avg(18,100);h=avg(100,360)}else if(demo){b=.35+.25*Math.sin(t*.006)+.15*Math.sin(t*.014);m=.25+.2*Math.sin(t*.004);h=.2+.25*Math.sin(t*.018)}
+bass+=(b-bass)*.2;mid+=(m-mid)*.14;treble+=(h-treble)*.2;const pulse=1+bass*.23,rot=t*.00022;
+x.clearRect(0,0,W,H);let bg=x.createRadialGradient(cx,cy,30,cx,cy,950);bg.addColorStop(0,'#201038');bg.addColorStop(.5,'#0a1021');bg.addColorStop(1,'#02040b');x.fillStyle=bg;x.fillRect(0,0,W,H);
+// vertical green laser curtains
+for(let i=0;i<14;i++){let px=55+i*115+Math.sin(t*.0005+i)*13;ray(px,0,px,900,'#60ffb4',1.5,.18+treble*.45)}
+// beams and particles moving inward from behind the ring
+x.save();x.translate(cx,cy);for(let i=0;i<76;i++){let q=i*Math.PI*2/76+rot*.3,outer=355+treble*100,inner=185+bass*28,X=Math.cos(q),Y=Math.sin(q),flick=.2+.8*Math.abs(Math.sin(t*.004+i*2.1))*(.4+treble);ray(X*outer,Y*outer,X*inner,Y*inner,i%3?'#9771ff':'#ffa4ff',1+treble*2,flick);if(i%2===0){let p=(t*.00032+i/76)%1;glow('#e8b5ff',18);x.fillStyle='#fff';x.globalAlpha=flick;x.beginPath();x.arc(X*(outer+(inner-outer)*p),Y*(outer+(inner-outer)*p),2+treble*3,0,7);x.fill();x.globalAlpha=1;x.shadowBlur=0}}x.restore();
+// central reactive rings
+let r=190*pulse;for(let k=0;k<4;k++){x.beginPath();x.arc(cx,cy,r+k*15+Math.sin(t*.002+k)*3,0,7);x.strokeStyle=k%2?'#a98aff':'#f0baff';x.lineWidth=k?2:5;glow('#bd65ff',k?18:36);x.globalAlpha=.9-k*.14;x.stroke();x.globalAlpha=1;x.shadowBlur=0}
+for(let i=0;i<180;i++){let v=an?data[(i*3)%data.length]/255:.25+.25*Math.sin(t*.004+i*.6),q=i/180*7,r1=r+8,r2=r+12+v*85;ray(cx+Math.cos(q)*r1,cy+Math.sin(q)*r1,cx+Math.cos(q)*r2,cy+Math.sin(q)*r2,'#e5b0ff',2,.3+v*.65)}
+// glowing mandala and DG monogram
+x.save();x.translate(cx,cy);x.rotate(-rot*1.8);glow('#f0baff',26);for(let i=0;i<6;i++){x.rotate(Math.PI/3);x.beginPath();x.ellipse(0,-78,23,58,0,0,7);x.strokeStyle='#edcaff';x.lineWidth=3;x.stroke()}x.beginPath();x.arc(0,0,54,0,7);x.strokeStyle='white';x.lineWidth=3;x.stroke();x.fillStyle='#fff';x.font='bold 76px Georgia';x.textAlign='center';x.textBaseline='middle';x.fillText('DG',0,4);x.restore();x.shadowBlur=0;
+// orbiting flowers pulse and rotate with beat
+let orbit=290+mid*25;flower(cx-orbit,cy+210+Math.sin(t*.0015)*18,35+bass*10,-rot*4,'#e66bff',1+bass*.28);flower(cx+orbit,cy+210+Math.sin(t*.0015+1)*18,35+bass*10,rot*4,'#ffe66d',1+bass*.28);
+// floating sparks
+for(let i=0;i<45;i++){let q=i*2.399+t*.0003,rr=350+(i%5)*25+Math.sin(t*.002+i)*20,px=cx+Math.cos(q)*rr,py=cy+Math.sin(q)*rr*.65;x.fillStyle=i%2?'#a6ffe0':'#e9b4ff';x.globalAlpha=.2+.55*Math.abs(Math.sin(t*.003+i));x.beginPath();x.arc(px,py,1.5+treble*2,0,7);x.fill()}x.globalAlpha=1;requestAnimationFrame(frame)}
+requestAnimationFrame(frame)})();
+</script></body></html>
