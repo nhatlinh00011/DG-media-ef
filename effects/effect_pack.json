@@ -2,7 +2,7 @@
   "pack_format": "dg-musify-effect-loader-pack",
   "version": 1,
   "app": "DG Musify",
-  "description": "10 native presets and companion MP4 motion overlay pack",
+  "description": "11 native presets including live Neon Flower Laser music visualizer and companion MP4 motion overlay pack",
   "mp4_effects": [
     "01_Neon_Laser_Beams.mp4",
     "02_Purple_Energy_Rings.mp4",
@@ -23,6 +23,7 @@
     "07_high_energy_pulse.dgmfx.json",
     "08_vintage_lofi.dgmfx.json",
     "09_clean_white_bloom.dgmfx.json",
-    "10_laser_cyan.dgmfx.json"
+    "10_laser_cyan.dgmfx.json",
+    "11_neon_flower_laser.dgmfx.json"
   ]
 }
