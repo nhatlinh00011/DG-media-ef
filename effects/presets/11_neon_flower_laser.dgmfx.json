@@ -1,0 +1,40 @@
+{
+  "format": "dg-musify-effect-preset",
+  "version": 1,
+  "name": "11 - Neon Flower Laser",
+  "category": "Music Visualizer / Neon",
+  "description": "Vòng mandala tím phát sáng, tia laser hội tụ từ phía sau vào tâm và hai bông hoa tím/vàng xoay, co giãn theo nhịp Bass.",
+  "visualMode": "sigilflowers",
+  "tint": "#c66bff",
+  "source_file": "DG Musify Native Visualizer",
+  "converter": "DG Musify Effect Studio",
+  "safe_mode": true,
+  "operations": [
+    {
+      "type": "glow",
+      "value": 0.9,
+      "source_hint": "neon glow"
+    },
+    {
+      "type": "tint",
+      "value": "#c66bff",
+      "source_hint": "purple laser"
+    },
+    {
+      "type": "beat_reactivity",
+      "value": 0.85,
+      "source_hint": "bass pulse"
+    },
+    {
+      "type": "motion",
+      "value": "rotating flowers and inward laser rays",
+      "source_hint": "motion"
+    }
+  ],
+  "unsupported": [],
+  "notes": [
+    "Preset chuyển động được tích hợp trực tiếp trong Effects của DG Musify Web.",
+    "Phân tích nhạc theo thời gian thực bằng Web Audio API.",
+    "Không cần tải video overlay MP4 bên ngoài."
+  ]
+}
