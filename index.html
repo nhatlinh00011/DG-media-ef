@@ -321,15 +321,33 @@ function updateFxLabel(){let label=$("activeFxLabel");if(label)label.textContent
 function apply(name,obj){let c=clips.find(x=>x.id===selectedClip);if(c){c.preset=name;c.settings=obj;renderTracks();renderProps()}activeEffects.add(name);renderPresets();say("Đã bật hiệu ứng "+name)}
 function stopVisualizer(){if(visualRaf)cancelAnimationFrame(visualRaf);visualRaf=0}
 let visualBassSmooth=0,visualBassPrev=0,visualBassImpact=0;
-function readBassImpact(freq){
- if(!freq?.length)return {bass:0,hit:0};
- let sum=0,weight=0,peak=0;
- for(let i=1;i<=Math.min(8,freq.length-1);i++){let v=(freq[i]||0)/255,w=i<=3?1.35:1;sum+=v*v*w;weight+=w;peak=Math.max(peak,v)}
- let raw=Math.sqrt(sum/weight),normalized=Math.max(0,Math.min(1,(raw-.035)*2.65));
- let attack=Math.max(0,normalized-visualBassPrev);visualBassPrev=normalized;
- visualBassSmooth+=(normalized-visualBassSmooth)*(normalized>visualBassSmooth?.48:.13);
- visualBassImpact=Math.max(attack*2.2,visualBassImpact*.84);
- return {bass:Math.max(0,Math.min(1,visualBassSmooth*.72+visualBassImpact*.9+Math.max(0,peak-.55)*.18)),hit:visualBassImpact};
+let visualBassFloor=.035,visualLastKick=-1,visualKickStrength=0;
+function readBassImpact(freq,time=0){
+ if(!freq?.length)return {bass:0,hit:0,kick:0,confidence:0};
+ // FFT bin spacing is about 21.5Hz at 44.1kHz/2048: focus on kick/bass fundamentals.
+ let energy=0,weight=0,peak=0,lowPeak=0;
+ for(let i=1;i<=Math.min(9,freq.length-1);i++){
+  const v=(freq[i]||0)/255,w=i<=3?1.55:(i<=6?1.15:.72);
+  energy+=v*v*w;weight+=w;peak=Math.max(peak,v);if(i<=5)lowPeak=Math.max(lowPeak,v);
+ }
+ const raw=Math.sqrt(energy/Math.max(.001,weight));
+ // Slowly follow the noise/music floor, but react quickly when energy rises.
+ visualBassFloor+=(raw<visualBassFloor?raw-visualBassFloor:(raw-visualBassFloor)*.012);
+ visualBassFloor=Math.max(.012,Math.min(.22,visualBassFloor));
+ const normalized=Math.max(0,Math.min(1,(raw-Math.max(.025,visualBassFloor*1.28))*(2.2+visualBassFloor*2.5)));
+ const rise=Math.max(0,normalized-visualBassPrev);
+ const onset=Math.max(0,raw-visualBassFloor*1.65);
+ const confidence=Math.max(0,Math.min(1,onset*3.2+rise*1.35+Math.max(0,lowPeak-.42)*.22));
+ const kickCandidate=confidence>.22&&rise>.035&&lowPeak>.10;
+ const canTrigger=visualLastKick<0||time-visualLastKick>.19;
+ const kick=kickCandidate&&canTrigger?confidence:0;
+ if(kick){visualLastKick=time;visualKickStrength=Math.max(visualKickStrength,kick)}
+ visualBassPrev=normalized;
+ visualBassSmooth+=(normalized-visualBassSmooth)*(normalized>visualBassSmooth?.42:.095);
+ visualBassImpact=Math.max(kick*1.45,visualBassImpact*.82);
+ visualKickStrength*=.88;
+ const bass=Math.max(0,Math.min(1,visualBassSmooth*.76+visualBassImpact*.72+Math.max(0,peak-.5)*.16));
+ return {bass,hit:Math.max(visualBassImpact,visualKickStrength*.72),kick,confidence};
 }
 function startVisualizer(audio,canvas){stopVisualizer();try{if(!audioCtx){audioCtx=new(window.AudioContext||window.webkitAudioContext)();analyser=audioCtx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.72}if(audioCtx.state==="suspended")audioCtx.resume();if(!audio._dgSource){sourceNode=audioCtx.createMediaElementSource(audio);sourceNode.connect(analyser);analyser.connect(audioCtx.destination);audio._dgSource=true}}catch(e){analyser=null}const loop=()=>{drawVisualizer(audio,canvas);if(!audio.paused&&!audio.ended)visualRaf=requestAnimationFrame(loop)};loop()}
 function drawSelectedBackground(ctx,w,h,time,data){
@@ -360,22 +378,22 @@ function drawVisualizer(audio,canvas){
  let auto=$("autoCycle")?.checked,chosen=auto?presets[Math.floor(audio.currentTime/7)%presets.length]:presets.find(([n])=>activeEffects.has(n));
  let waveChoice=$("waveStyleSelect")?.value||"auto",mode=waveChoice!=="auto"?waveChoice:(chosen?chosen[1].visualMode:"circular"),tint=chosen?chosen[1].tint:"#c66bff",cx=w/2,cy=h/2;
  const level=i=>(data[Math.floor(i*data.length/96)%data.length]||0)/255;
- const bassState=readBassImpact(data),bass=bassState.bass,bassHit=bassState.hit;
+ const bassState=readBassImpact(data,audio.currentTime),bass=bassState.bass,bassHit=bassState.hit,bassKick=bassState.kick;
  ctx.save();
  let pulse=.94+bass*.22+bassHit*.075;ctx.translate(cx,cy);ctx.scale(pulse,pulse);ctx.translate(-cx,-cy);
  ctx.globalCompositeOperation="lighter";
- // Bass shockwave reacts to low frequencies and kick transients.
+ // Adaptive kick detection drives a sharp, expanding bass shockwave.
  if(bass>.025){
-  const radius=Math.min(w,h)*(.19+bass*.14+bassHit*.08);
+  const radius=Math.min(w,h)*(.19+bass*.14+bassHit*.08+bassKick*.12);
   ctx.save();ctx.translate(cx,cy);
   for(let i=0;i<72;i++){
    const a=i*Math.PI*2/72+audio.currentTime*.12,band=data[1+(i%7)]/255;
    const reach=radius*(.48+band*.75+bass*.55);
    ctx.beginPath();ctx.moveTo(Math.cos(a)*radius*.78,Math.sin(a)*radius*.78);ctx.lineTo(Math.cos(a)*reach,Math.sin(a)*reach);
-   ctx.strokeStyle=i%3===0?"#fff0ff":tint;ctx.globalAlpha=Math.min(.82,.08+bass*.36+bassHit*.42+band*.15);
-   ctx.lineWidth=.7+bass*2.2+bassHit*2.8;ctx.shadowColor=tint;ctx.shadowBlur=5+bass*22+bassHit*28;ctx.stroke();
+   ctx.strokeStyle=i%3===0?"#fff0ff":tint;ctx.globalAlpha=Math.min(.92,.08+bass*.32+bassHit*.42+bassKick*.28+band*.15);
+   ctx.lineWidth=.7+bass*2.2+bassHit*2.8+bassKick*2.5;ctx.shadowColor=tint;ctx.shadowBlur=5+bass*22+bassHit*28+bassKick*24;ctx.stroke();
   }
-  for(let ring=0;ring<3;ring++){const rr=radius*(1.05+ring*.13+bassHit*.24);ctx.beginPath();ctx.arc(0,0,rr,0,Math.PI*2);ctx.strokeStyle=ring===0?"#fff":tint;ctx.globalAlpha=Math.max(0,(bass*.35+bassHit*.48)*(1-ring*.28));ctx.lineWidth=1+bass*2+bassHit*2;ctx.shadowBlur=12+bassHit*25;ctx.stroke()}
+  for(let ring=0;ring<3;ring++){const rr=radius*(1.05+ring*.13+bassHit*.24+bassKick*.18);ctx.beginPath();ctx.arc(0,0,rr,0,Math.PI*2);ctx.strokeStyle=ring===0?"#fff":tint;ctx.globalAlpha=Math.max(0,(bass*.35+bassHit*.48+bassKick*.34)*(1-ring*.28));ctx.lineWidth=1+bass*2+bassHit*2;ctx.shadowBlur=12+bassHit*25;ctx.stroke()}
   ctx.restore();ctx.globalAlpha=1;
  }
  if(["waveform","mirror","radialwave","area","capsules","ring","peak","dualbars","ribbon","dotmatrix"].includes(mode)){
